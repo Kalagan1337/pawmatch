@@ -527,6 +527,117 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
 .card-info .city { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; opacity: .9; margin-top: 6px; }
 .card-info .city svg { width: 14px; height: 14px; }
 
+/* ---------- Меню из пяти пунктов и счётчик непрочитанных ---------- */
+.nav a { position: relative; min-width: 0; }
+.nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav .badge {
+  position: absolute; top: -4px; left: 50%; margin-left: 6px;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--red); color: #fff;
+  font-size: 11px; font-weight: 800; font-style: normal; animation: badge-in .4s var(--ease);
+}
+@keyframes badge-in { from { transform: scale(0); } }
+@media (max-width: 819px) { .nav a { font-size: 10.5px; } }
+@media (min-width: 820px) {
+  .nav a.nav-gear span { display: none; }
+  .nav a.nav-gear { padding: 10px 12px; }
+  .nav .badge { position: static; margin: 0; }
+}
+
+/* ---------- Фильтры поиска ---------- */
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; margin: 26px auto 0; text-align: left; }
+.filters .field { margin: 0; }
+select.input {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 40px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a7f76' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 14px center; background-size: 16px;
+}
+.choices { margin-top: 20px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 600px) { .filters { margin-top: 20px; } }
+
+/* ---------- Экран мэтча ---------- */
+.match-box {
+  width: min(100%, 360px); text-align: center; padding: 34px 26px 22px;
+  background: var(--surface); border-radius: 28px; box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+  animation: modal-in .5s var(--ease);
+}
+.match-pics { display: flex; align-items: center; justify-content: center; margin-bottom: 22px; }
+.match-pics .avatar { width: 96px; height: 96px; font-size: 36px; border: 4px solid var(--surface); box-shadow: var(--shadow); }
+.match-pics .avatar:first-child { animation: slide-l .7s var(--ease) both; margin-right: -14px; }
+.match-pics .avatar:last-child { animation: slide-r .7s var(--ease) both; margin-left: -14px; }
+@keyframes slide-l { from { transform: translateX(-70px) rotate(-18deg); opacity: 0; } }
+@keyframes slide-r { from { transform: translateX(70px) rotate(18deg); opacity: 0; } }
+.match-heart {
+  position: relative; z-index: 2; width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--surface); color: #e5383b;
+  box-shadow: 0 4px 14px rgba(229, 56, 59, .35);
+  animation: heart-in .6s var(--ease) .35s both, heart-beat 1.4s ease-in-out 1s infinite;
+}
+.match-heart svg { width: 24px; height: 24px; }
+@keyframes heart-in { from { transform: scale(0); } }
+@keyframes heart-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } 60% { transform: scale(1); } }
+.match-box h3 { font-size: 26px; font-weight: 800; letter-spacing: -.03em; }
+.match-box p { color: var(--muted); font-size: 14.5px; line-height: 1.5; margin: 8px 0 22px; }
+.match-box .btn + .btn { margin-top: 6px; }
+
+/* ---------- Список чатов ---------- */
+.chats { max-width: 640px; margin: 0 auto; }
+.chat-item {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  padding: 12px 16px 12px 12px; margin-bottom: 10px;
+  transition: transform .3s var(--ease), box-shadow .3s, border-color .3s, background .35s;
+}
+.chat-item:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--accent); }
+.chat-item:active { transform: scale(.98); }
+.chat-item img { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); }
+.chat-item .ci-body { flex: 1; min-width: 0; }
+.chat-item b { display: block; font-size: 16px; font-weight: 800; }
+.chat-item small { display: block; color: var(--muted); font-size: 13px; margin-top: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item .ci-last { color: var(--text); opacity: .8; font-size: 14px; margin-top: 3px; }
+.chat-item.unread .ci-last { font-weight: 700; opacity: 1; }
+.chat-item .ci-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; color: var(--muted); font-size: 12px; }
+.chat-item .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+
+/* ---------- Переписка ---------- */
+.chat-page { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; height: calc(100dvh - 170px); min-height: 360px; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.chat-head img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; background: var(--accent-soft); }
+.chat-head b { display: block; font-size: 16.5px; font-weight: 800; }
+.chat-head small { display: block; color: var(--muted); font-size: 12.5px; }
+.msgs { flex: 1; overflow-y: auto; padding: 16px 2px; display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth; }
+.msgs .hello { margin: auto; text-align: center; color: var(--muted); font-size: 14px; }
+.msg {
+  max-width: 78%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.4;
+  overflow-wrap: anywhere; animation: msg-in .35s var(--ease) both;
+}
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.msg.me { align-self: flex-end; background: var(--accent); color: var(--accent-text); border-bottom-right-radius: 6px; }
+.msg.them { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.msg time { display: block; font-size: 11px; opacity: .65; margin-top: 3px; text-align: right; }
+.msg.typing { display: flex; gap: 5px; padding: 15px 16px; }
+.msg.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: typing 1s ease-in-out infinite; }
+.msg.typing i:nth-child(2) { animation-delay: .15s; }
+.msg.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes typing { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-5px); opacity: 1; } }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+.quick button {
+  padding: 8px 14px; border-radius: 999px; font-size: 13.5px; font-weight: 600;
+  background: var(--accent-soft); color: var(--text); transition: transform .2s var(--ease), background .2s;
+}
+.quick button:hover { transform: translateY(-2px); }
+.chat-form { display: flex; gap: 8px; }
+.chat-form .input { flex: 1; border-radius: 999px; padding: 0 20px; }
+.send-btn {
+  flex: 0 0 auto; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--accent-text); transition: transform .2s var(--ease), opacity .2s;
+}
+.send-btn svg { width: 21px; height: 21px; }
+.send-btn:hover { transform: scale(1.08) rotate(-8deg); }
+.send-btn:active { transform: scale(.9); }
+.like-item[data-act] { cursor: pointer; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
@@ -551,6 +662,31 @@ const LANG_SHORT = { uk: 'UA', en: 'EN' };
 
 /* ---------- Тексты интерфейса: [украинский, английский] ---------- */
 const T = {
+  allCities: ['Усі міста', 'All cities'],
+  allBreeds: ['Усі породи', 'All breeds'],
+  navChats: ['Чати', 'Chats'],
+  matchT: ['Це метч!', 'It’s a match!'],
+  matchS: ['Напишіть власнику та домовтеся про зустріч.', 'Message the owner and arrange a meeting.'],
+  matchWrite: ['Написати власнику', 'Message the owner'],
+  matchNext: ['Гортати далі', 'Keep swiping'],
+  chatsEmptyT: ['Чатів поки немає', 'No chats yet'],
+  chatsEmptyS: ['Чат з власником з’явиться, коли вам сподобається чиясь анкета.', 'A chat with the owner appears when you like a pet.'],
+  testOwner: ['Тестовий власник', 'Test owner'],
+  autoNote: ['Тестова анкета: відповіді автоматичні', 'Test profile: replies are automatic'],
+  ownerOf: ['Власник: {0}', 'Owner: {0}'],
+  fromUser: ['Пише: {0}', 'From: {0}'],
+  msgPh: ['Повідомлення', 'Message'],
+  send: ['Надіслати', 'Send'],
+  back: ['Назад', 'Back'],
+  noMsgs: ['Повідомлень ще немає. Напишіть першим.', 'No messages yet. Send the first one.'],
+  you: ['Ви: ', 'You: '],
+  q1: ['Добрий день! Хочу познайомитися ближче.', 'Hello! I’d like to get to know your pet.'],
+  q2: ['Коли можна зустрітися?', 'When can we meet?'],
+  q3: ['Розкажіть більше про характер.', 'Tell me more about the character.'],
+  auto1: ['Добрий день! Так, {0} ще шукає друзів. Що б ви хотіли дізнатися?', 'Hello! Yes, {0} is still looking for friends. What would you like to know?'],
+  auto2: ['Можемо зустрітися у вихідні. Вам зручно в суботу?', 'We can meet at the weekend. Does Saturday work for you?'],
+  auto3: ['Домовилися. Напишу вам адресу ближче до зустрічі.', 'Deal. I’ll send you the address closer to the meeting.'],
+  auto4: ['Дякую за повідомлення! Відповім трохи згодом.', 'Thanks for the message! I’ll reply a bit later.'],
   tagline: ['Знайомства для котів і собак', 'Dating for cats and dogs'],
   tabLogin: ['Вхід', 'Sign in'],
   tabReg: ['Реєстрація', 'Sign up'],
@@ -724,6 +860,69 @@ const SEED = [
     ['З м’ячем не розлучається. Принесе його стільки разів, скільки ви кинете.', 'Never lets go of his ball. Will fetch it as many times as you throw it.']),
 ];
 
+/* ---------- Ещё 82 тестовые анкеты: собираются из списков фото, кличек и черт характера ---------- */
+Object.assign(CITY, {
+  vinnytsia: ['Вінниця', 'Vinnytsia'], poltava: ['Полтава', 'Poltava'], zaporizhzhia: ['Запоріжжя', 'Zaporizhzhia'],
+  chernihiv: ['Чернігів', 'Chernihiv'], frankivsk: ['Івано-Франківськ', 'Ivano-Frankivsk'], lutsk: ['Луцьк', 'Lutsk'], ternopil: ['Тернопіль', 'Ternopil'],
+});
+const DOG_BREED = {
+  'akita': ['Акіта', 'Akita'], 'australian-shepherd': ['Австралійська вівчарка', 'Australian Shepherd'], 'boxer': ['Боксер', 'Boxer'],
+  'chihuahua': ['Чихуахуа', 'Chihuahua'], 'chow': ['Чау-чау', 'Chow Chow'], 'collie-border': ['Бордер-колі', 'Border Collie'],
+  'doberman': ['Доберман', 'Doberman'], 'malamute': ['Маламут', 'Malamute'], 'maltese': ['Мальтійська болонка', 'Maltese'],
+  'newfoundland': ['Ньюфаундленд', 'Newfoundland'], 'pomeranian': ['Померанський шпіц', 'Pomeranian'], 'poodle-standard': ['Пудель', 'Poodle'],
+  'rottweiler': ['Ротвейлер', 'Rottweiler'], 'schnauzer-miniature': ['Цвергшнауцер', 'Miniature Schnauzer'], 'spaniel-cocker': ['Кокер-спанієль', 'Cocker Spaniel'],
+  'stbernard': ['Сенбернар', 'St. Bernard'], 'terrier-yorkshire': ['Йоркширський тер’єр', 'Yorkshire Terrier'], 'whippet': ['Віпет', 'Whippet'],
+  'vizsla': ['Вижла', 'Vizsla'], 'mountain-bernese': ['Бернський зенненхунд', 'Bernese Mountain Dog'],
+};
+const GEN_DOGS = ('akita/512px-akita_inu.jpg akita/japaneseakita.jpg akita/akita_inu_blanc.jpg australian-shepherd/pepper.jpg australian-shepherd/forest.jpg australian-shepherd/sadie.jpg '
+  + 'boxer/n02108089_13738.jpg boxer/n02108089_4989.jpg boxer/n02108089_836.jpg chihuahua/n02085620_2887.jpg chow/n02112137_16109.jpg chow/n02112137_10792.jpg chow/n02112137_14255.jpg '
+  + 'collie-border/n02106166_1637.jpg collie-border/n02106166_2837.jpg collie-border/n02106166_3253.jpg doberman/n02107142_21.jpg doberman/n02107142_17575.jpg doberman/n02107142_9282.jpg '
+  + 'malamute/n02110063_14425.jpg malamute/n02110063_7630.jpg malamute/n02110063_12634.jpg maltese/n02085936_4318.jpg maltese/n02085936_10447.jpg newfoundland/n02111277_3150.jpg '
+  + 'pomeranian/n02112018_1556.jpg pomeranian/n02112018_3917.jpg pomeranian/n02112018_13636.jpg poodle-standard/n02113799_1140.jpg poodle-standard/n02113799_273.jpg poodle-standard/n02113799_2321.jpg '
+  + 'rottweiler/n02106550_6900.jpg rottweiler/n02106550_4962.jpg rottweiler/n02106550_5754.jpg schnauzer-miniature/n02097047_581.jpg schnauzer-miniature/n02097047_6534.jpg '
+  + 'spaniel-cocker/n02102318_3696.jpg spaniel-cocker/n02102318_10795.jpg stbernard/n02109525_16487.jpg stbernard/n02109525_16215.jpg stbernard/n02109525_12875.jpg '
+  + 'terrier-yorkshire/n02094433_2919.jpg terrier-yorkshire/20200319_143121.jpg whippet/n02091134_11875.jpg whippet/n02091134_3562.jpg vizsla/n02100583_81.jpg vizsla/n02100583_516.jpg '
+  + 'mountain-bernese/n02107683_4473.jpg mountain-bernese/n02107683_4347.jpg').split(' ');
+const GEN_CATS = ('1rd 1v5 27i 2-AuRFDa9 2l5 3ic 4u9 5ju 7ku 85i 9ha 9l6 9tZCXEYzy 9v 9vh AJxcCRZeO b5v bju16uKfD c2i ckt cls d7q dnc E4j4aBDx9 f4 f5 '
+  + 'MTc5MTMxNw MTg4ODY1Ng MTg5ODIxNg oi OlCMYSMZD oR3LMBqEZ xtr03hZZ8').split(' ');
+const KITTENS = ['1v5', '2l5', '85i', 'bju16uKfD', 'MTg4ODY1Ng', 'MTg5ODIxNg'];
+const pairs = (uk, en) => { const a = uk.split('|'), b = en.split('|'); return a.map((x, i) => [x, b[i]]); };
+const NAMES = {
+  dogm: pairs('Барон|Бублик|Грім|Джек|Марс|Оскар|Тедді|Чарлі|Лакі|Макс|Рокі|Байрон|Вольт|Зевс|Кекс|Норд|Патрон|Тайсон|Умка|Фокс|Цезар|Шерлок|Боня|Дюк|Бакс',
+    'Baron|Bublyk|Hrim|Jack|Mars|Oscar|Teddy|Charlie|Lucky|Max|Rocky|Byron|Volt|Zeus|Keks|Nord|Patron|Tyson|Umka|Fox|Caesar|Sherlock|Bonya|Duke|Bucks'),
+  dogf: pairs('Белла|Дана|Ельза|Жужа|Зара|Іскра|Кіра|Лада|Луна|Мілка|Найда|Ніка|Рада|Сара|Тіна|Фрея|Хельга|Чара|Шеррі|Юта|Ася|Герда|Джессі|Молі',
+    'Bella|Dana|Elsa|Zhuzha|Zara|Iskra|Kira|Lada|Luna|Milka|Naida|Nika|Rada|Sara|Tina|Freya|Helga|Chara|Sherry|Yuta|Asya|Gerda|Jessie|Molly'),
+  catm: pairs('Мурчик|Том|Васько|Рудик|Пушок|Гарфілд|Кузя|Персик|Бегемот|Маркіз|Тигр|Фелікс|Чорниш|Оззі|Локі|Нельсон|Сем',
+    'Murchyk|Tom|Vasko|Rudyk|Pushok|Garfield|Kuzia|Persyk|Behemoth|Marquis|Tiger|Felix|Chornysh|Ozzy|Loki|Nelson|Sam'),
+  catf: pairs('Мурка|Соня|Ліза|Маня|Квітка|Зірка|Ириска|Сіма|Хмарка|Веснянка|Багіра|Дуся|Клеопатра|Маруся|Перлина|Фіалка',
+    'Murka|Sonia|Liza|Mania|Kvitka|Zirka|Toffee|Sima|Khmarka|Vesnianka|Bagheera|Dusia|Cleopatra|Marusia|Pearl|Violet'),
+};
+const TRAITS = {
+  dog: pairs('Любить довгі прогулянки парком.|Знає команди «сидіти» й «дай лапу».|Добре ладнає з іншими собаками.|Обожнює гратися з м’ячем.|Спокійно їздить у машині.|Зустрічає гостей біля дверей.|Не боїться грози та феєрверків.|Любить плавати влітку.|Швидко вчиться нових команд.|Спить поруч із ліжком господаря.|Терпляче ставиться до дітей.|На прогулянці тримається поруч.|Радіє снігу більше за всіх.|Носить палиці, більші за себе.',
+    'Loves long walks in the park.|Knows “sit” and “give paw”.|Gets along well with other dogs.|Adores playing with a ball.|Rides calmly in the car.|Greets guests at the door.|Isn’t afraid of storms or fireworks.|Loves swimming in summer.|Learns new commands quickly.|Sleeps next to the owner’s bed.|Is patient with children.|Stays close on walks.|Enjoys snow more than anyone.|Carries sticks bigger than itself.'),
+  cat: pairs('Любить спати на підвіконні.|Муркоче, щойно візьмеш на руки.|Полює на шнурки та фантики.|Зустрічає господаря біля дверей.|Спокійно ставиться до гостей.|Обожнює картонні коробки.|Спостерігає за птахами з вікна.|Ходить у лоток без проблем.|Любить, коли чухають за вухом.|Ладнає з іншими котами.|Спить у ногах господаря.|Просить їсти рівно о сьомій ранку.|Годинами грається з іграшковою мишкою.|Не дряпає меблі, має свою дряпку.',
+    'Loves sleeping on the windowsill.|Purrs as soon as you pick it up.|Hunts shoelaces and candy wrappers.|Meets the owner at the door.|Is calm around guests.|Adores cardboard boxes.|Watches birds from the window.|Uses the litter box without trouble.|Loves being scratched behind the ear.|Gets along with other cats.|Sleeps at the owner’s feet.|Asks for food at seven in the morning sharp.|Plays with a toy mouse for hours.|Doesn’t scratch furniture and has its own scratching post.'),
+};
+const CITY_KEYS = Object.keys(CITY);
+function genPet(kind, i, file) {
+  const female = i % 2 === 1;
+  const a = TRAITS[kind][i % 14], b = TRAITS[kind][(i * 5 + 3) % 14];
+  const isCat = kind === 'cat';
+  return {
+    id: 'g' + kind[0] + i, kind, sex: female ? 'f' : 'm', test: true,
+    age: isCat && KITTENS.includes(file) ? 0 : (i * 7) % 11 + 1,
+    city: CITY[CITY_KEYS[(i * (isCat ? 7 : 5) + (isCat ? 4 : 1)) % CITY_KEYS.length]],
+    photo: isCat ? CAT + file + '.jpg' : DOG + file,
+    name: NAMES[kind + (female ? 'f' : 'm')][Math.floor(i / 2)],
+    breed: isCat ? (file === '2-AuRFDa9' ? ['Орієнтальна', 'Oriental'] : MIX) : DOG_BREED[file.split('/')[0]],
+    about: [a[0] + ' ' + b[0], a[1] + ' ' + b[1]],
+  };
+}
+GEN_DOGS.forEach((file, i) => {
+  SEED.push(genPet('dog', i, file));
+  if (GEN_CATS[i]) SEED.push(genPet('cat', i, GEN_CATS[i]));
+});
+
 /* ---------- Иконки ---------- */
 const I = {
   paw: '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5.2" cy="10.6" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6" rx="2.1" ry="2.8"/><ellipse cx="18.8" cy="10.6" rx="2.1" ry="2.7"/><path d="M12 11.2c-3 0-6 3.2-6 6.1 0 1.7 1.3 2.7 2.9 2.7 1.2 0 2-.6 3.1-.6s1.9.6 3.1.6c1.600 0 2.900-1 2.900-2.700 0-2.900-3-6.100-6-6.100z"/></svg>',
@@ -736,6 +935,9 @@ const I = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l2-1.500-2-3.400-2.300.900a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4l-.500 2.500a7.600 7.600 0 0 0-2.600 1.500l-2.300-.900-2 3.400 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.400 2.300-.900a7.600 7.600 0 0 0 2.600 1.500l.500 2.500h4l.500-2.500a7.600 7.600 0 0 0 2.600-1.500l2.300.900 2-3.400z"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>',
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.500 7.500 0 0 1-11 6.600L4 20l1.400-4.300A7.500 7.500 0 1 1 20 12z"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-7-6 15-2.500-6z"/><path d="M11.500 14L20 5"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17"/></svg>',
   google: '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.500 12.200c0-.800-.100-1.500-.200-2.200H12v4.200h5.900a5 5 0 0 1-2.200 3.300v2.700h3.500c2.100-1.900 3.300-4.700 3.300-8z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.500-2.700c-1 .700-2.300 1.100-3.800 1.100-2.900 0-5.300-1.900-6.200-4.600H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.100a6.600 6.600 0 0 1 0-4.200V7.100H2.200a11 11 0 0 0 0 9.800l3.600-2.800z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.600 4.200 1.600l3.100-3.100A11 11 0 0 0 2.200 7.100l3.600 2.800C6.700 7.300 9.100 5.400 12 5.400z"/></svg>',
@@ -745,7 +947,7 @@ const I = {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let db = { users: {}, pets: [], session: null, theme: null, lang: null, sound: true, filter: 'all' };
+let db = { users: {}, pets: [], session: null, theme: null, lang: null, sound: true, filter: 'all', fCity: '', fBreed: '', chats: {} };
 try { Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* хранилище недоступно или повреждено: работаем в памяти */ }
 if (!LANGS.includes(db.lang)) {
   const nav = (navigator.language || 'uk').slice(0, 2);
@@ -805,6 +1007,9 @@ const sfx = {
   ok: () => { tone(660, .1, { vol: .08 }); tone(880, .18, { vol: .08, at: .09 }); },
   err: () => tone(170, .16, { type: 'square', vol: .035 }),
   flip: () => tone(420, .09, { vol: .05, to: 640 }),
+  send: () => tone(540, .08, { vol: .06, to: 820 }),
+  recv: () => { tone(880, .09, { vol: .07 }); tone(660, .14, { vol: .07, at: .08 }); },
+  match: () => { tone(523, .14, { vol: .1 }); tone(659, .14, { vol: .1, at: .11 }); tone(784, .14, { vol: .1, at: .22 }); tone(1047, .32, { vol: .1, at: .33 }); },
 };
 
 /* ---------- Уведомление и окно ---------- */
@@ -841,7 +1046,7 @@ function modal({ title, html, ok, danger = false }) {
 }
 
 /* ---------- Навигация (без перезагрузки страницы) ---------- */
-const ROUTES = ['auth', 'home', 'search', 'deck', 'pets', 'pet', 'profile', 'settings'];
+const ROUTES = ['auth', 'home', 'search', 'deck', 'pets', 'pet', 'profile', 'settings', 'chats', 'chat'];
 let R = { name: 'home', arg: null };
 function parseRoute(str) {
   const [name, arg] = String(str || '').replace('#', '').split('/');
@@ -864,17 +1069,19 @@ function renderTop() {
   const user = me();
   const r = R.name;
   const dark = document.documentElement.dataset.theme === 'dark';
-  const inSearch = r === 'search' || r === 'deck';
+  const on = (...names) => (names.includes(r) ? 'active' : '');
+  const unread = user ? unreadCount() : 0;
   $('#top').innerHTML = `
     <button class="logo" data-act="go" data-to="home" aria-label="PawMatch">${I.paw}<span>PawMatch</span></button>
-    ${user ? `<nav class="nav" aria-label="${t('navSearch')}">
-      <a href="#pets" data-act="go" data-to="pets" class="${r === 'pets' || r === 'pet' ? 'active' : ''}">${I.cards}<span>${t('navPets')}</span></a>
-      <a href="#search" data-act="go" data-to="search" class="nav-main ${inSearch ? 'active' : ''}" aria-label="${t('navSearch')}">${I.heart}<span>${t('navSearch')}</span></a>
-      <a href="#profile" data-act="go" data-to="profile" class="${r === 'profile' ? 'active' : ''}">${I.user}<span>${t('navProfile')}</span></a>
+    ${user ? `<nav class="nav" aria-label="PawMatch">
+      <a href="#pets" data-act="go" data-to="pets" class="${on('pets', 'pet')}">${I.cards}<span>${t('navPets')}</span></a>
+      <a href="#chats" data-act="go" data-to="chats" class="${on('chats', 'chat')}">${I.chat}<span>${t('navChats')}</span>${unread ? `<i class="badge">${unread}</i>` : ''}</a>
+      <a href="#search" data-act="go" data-to="search" class="nav-main ${on('search', 'deck')}" aria-label="${t('navSearch')}">${I.heart}<span>${t('navSearch')}</span></a>
+      <a href="#profile" data-act="go" data-to="profile" class="${on('profile')}">${I.user}<span>${t('navProfile')}</span></a>
+      <a href="#settings" data-act="go" data-to="settings" class="nav-gear ${on('settings')}" aria-label="${t('settings')}">${I.gear}<span>${t('settings')}</span></a>
     </nav>` : ''}
     <div class="top-right">
-      ${user ? `<button class="icon-btn gear ${r === 'settings' ? 'active' : ''}" data-act="go" data-to="settings" aria-label="${t('settings')}">${I.gear}</button>`
-        : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
+      ${user ? '' : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
       <button class="icon-btn theme-btn" data-act="theme" aria-label="${t('themeBtn')}">${dark ? I.sun : I.moon}</button>
     </div>`;
 }
@@ -884,7 +1091,7 @@ function render() {
   else if (R.name === 'auth') R = { name: 'home', arg: null };
   renderTop();
   window.scrollTo(0, 0);
-  const views = { auth: viewAuth, home: viewHome, search: viewSearch, deck: viewDeck, pets: viewPets, pet: viewPetForm, profile: viewProfile, settings: viewSettings };
+  const views = { auth: viewAuth, home: viewHome, search: viewSearch, deck: viewDeck, pets: viewPets, pet: viewPetForm, profile: viewProfile, settings: viewSettings, chats: viewChats, chat: viewChat };
   views[R.name]($('#view'), R.arg);
 }
 
@@ -1020,11 +1227,18 @@ function viewHome(view) {
 
 /* ---------- Кого ищем ---------- */
 function viewSearch(view) {
+  const valid = field => allPets().some(p => keyOf(p[field]) === db['f' + field[0].toUpperCase() + field.slice(1)]);
+  if (db.fCity && !valid('city')) db.fCity = '';
+  if (db.fBreed && !valid('breed')) db.fBreed = '';
   const cats = SEED.filter(p => p.kind === 'cat'), dogs = SEED.filter(p => p.kind === 'dog');
   const left = kind => { const n = deckFor(kind).length; return n ? t('left', n) : t('noneLeft'); };
   view.innerHTML = `<section class="page choose">
     <h1 class="title rise">${t('who')}</h1>
     <p class="sub rise" style="--i:1">${t('whoSub')}</p>
+    <div class="filters rise" style="--i:1">
+      <label class="field"><span>${t('cityL')}</span><select class="input" data-f="fCity">${filterOptions('city', db.fCity, t('allCities'))}</select></label>
+      <label class="field"><span>${t('breedL')}</span><select class="input" data-f="fBreed">${filterOptions('breed', db.fBreed, t('allBreeds'))}</select></label>
+    </div>
     <div class="choices">
       <button class="choice rise" style="--i:2" data-act="filter" data-kind="cat">
         <div class="choice-photos"><img src="${cats[3].photo}" alt=""></div>
@@ -1047,9 +1261,19 @@ const filterName = k => t({ cat: 'cats', dog: 'dogs', all: 'both' }[k]);
 let queue = [];
 let busy = false;
 
+// Ключ для фильтра: украинское название у тестовых анкет, введённый текст у своих
+const keyOf = v => (Array.isArray(v) ? v[0] : String(v || '').trim());
+function filterOptions(field, current, allLabel) {
+  const seen = new Map();
+  allPets().filter(p => p.owner !== me().id && p[field]).forEach(p => seen.set(keyOf(p[field]), L(p[field])));
+  const list = [...seen].sort((a, b) => a[1].localeCompare(b[1], db.lang));
+  return `<option value="">${allLabel}</option>` + list.map(([k, label]) => `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>${esc(label)}</option>`).join('');
+}
+
 function deckFor(kind) {
   const user = me();
-  return allPets().filter(p => p.owner !== user.id && (kind === 'all' || p.kind === kind) && !user.seen.includes(p.id));
+  return allPets().filter(p => p.owner !== user.id && (kind === 'all' || p.kind === kind) && !user.seen.includes(p.id)
+    && (!db.fCity || keyOf(p.city) === db.fCity) && (!db.fBreed || keyOf(p.breed) === db.fBreed));
 }
 
 function cardEl(pet, pos) {
@@ -1079,7 +1303,7 @@ function viewDeck(view) {
   if (!queue.length) return deckEmpty(view, kind);
   view.innerHTML = `<section class="page deck-page">
     <div class="deck-top">
-      <span class="chip">${filterName(kind)}</span>
+      <span class="chips"><span class="chip">${filterName(kind)}</span>${[['city', db.fCity], ['breed', db.fBreed]].filter(f => f[1]).map(f => { const p = allPets().find(x => keyOf(x[f[0]]) === f[1]); return `<span class="chip">${esc(p ? L(p[f[0]]) : f[1])}</span>`; }).join('')}</span>
       <button class="btn quiet small" data-act="go" data-to="search">${t('change')}</button>
     </div>
     <div class="stack" id="stack"></div>
@@ -1123,6 +1347,7 @@ function decide(like, dy = 0) {
   const user = me();
   user.seen.push(pet.id);
   if (like && !user.likes.includes(pet.id)) user.likes.push(pet.id);
+  if (like) ensureChat(pet);
   save();
   like ? sfx.like() : sfx.nope();
 
@@ -1136,6 +1361,7 @@ function decide(like, dy = 0) {
   top.style.transform = `translate(${dir * (innerWidth * .6 + 300)}px, ${dy - 30}px) rotate(${dir * 24}deg)`;
   top.style.opacity = 0;
   burst(like);
+  if (like) setTimeout(() => showMatch(pet), 560);
   const btn = $(`.act[data-act="${like ? 'like' : 'nope'}"]`);
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
 
@@ -1180,6 +1406,15 @@ function bindDrag(stack) {
   stack.addEventListener('pointerup', end);
   stack.addEventListener('pointercancel', end);
 }
+
+document.addEventListener('change', e => {
+  const sel = e.target.closest('select[data-f]');
+  if (!sel) return;
+  db[sel.dataset.f] = sel.value;
+  save();
+  sfx.tap();
+  render();
+});
 
 document.addEventListener('keydown', e => {
   if (R.name !== 'deck' || $('.modal-back')) return;
@@ -1335,6 +1570,7 @@ async function deletePet(id) {
   const ok = await modal({ title: t('delT', esc(pet.name)), html: t('delS'), ok: t('del'), danger: true });
   if (!ok) return;
   db.pets = db.pets.filter(p => p.id !== id);
+  Object.keys(db.chats).forEach(k => { if (db.chats[k].petId === id) delete db.chats[k]; });
   Object.values(db.users).forEach(u => { u.likes = u.likes.filter(x => x !== id); u.seen = u.seen.filter(x => x !== id); });
   save();
   const el = $(`.pet[data-id="${id}"]`);
@@ -1361,7 +1597,7 @@ function viewProfile(view) {
       <div class="stat"><b>${mine}</b><small>${t('stMine')}</small></div>
     </div>
     <h2 class="h2 rise" style="--i:2">${t('likedH')}</h2>
-    ${liked.length ? `<div class="liked">${liked.map((p, i) => `<div class="like-item rise" style="--i:${i + 2}">
+    ${liked.length ? `<div class="liked">${liked.map((p, i) => `<div class="like-item rise" style="--i:${i + 2}" data-act="chat-open" data-id="${p.id}">
         <img src="${esc(p.photo)}" alt="${esc(L(p.name))}, ${esc(L(p.breed))}">
         <span>${esc(L(p.name))}, ${ageText(p.age)}</span>
         <button data-act="unlike" data-id="${p.id}" aria-label="${t('unlike')}">${I.cross}</button>
@@ -1450,6 +1686,164 @@ function applySetting(key, value) {
   renderTop();
 }
 
+/* ---------- Мэтч и чаты ---------- */
+const chatKey = (petId, userId) => petId + ':' + userId;
+const lastMsg = c => c.messages[c.messages.length - 1];
+const lastTs = c => (lastMsg(c) ? lastMsg(c).ts : c.created);
+
+function ensureChat(pet) {
+  const id = chatKey(pet.id, me().id);
+  if (!db.chats[id]) db.chats[id] = { id, petId: pet.id, userId: me().id, ownerId: pet.owner || null, messages: [], seen: {}, created: Date.now() };
+  return db.chats[id];
+}
+const myChats = () => Object.values(db.chats)
+  .filter(c => (c.userId === me().id || c.ownerId === me().id) && petById(c.petId))
+  .sort((a, b) => lastTs(b) - lastTs(a));
+const isUnread = c => { const m = lastMsg(c); return !!m && m.from !== me().id && m.ts > (c.seen[me().id] || 0); };
+const unreadCount = () => myChats().filter(isUnread).length;
+const userName = id => (db.users[id] ? db.users[id].name : '?');
+// Подпись под кличкой: с кем идёт переписка
+function chatSub(c) {
+  if (c.ownerId === me().id) return t('fromUser', esc(userName(c.userId)));
+  return c.ownerId ? t('ownerOf', esc(userName(c.ownerId))) : t('autoNote');
+}
+const timeText = ts => new Date(ts).toLocaleTimeString(db.lang === 'uk' ? 'uk-UA' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+
+function showMatch(pet) {
+  if (R.name !== 'deck') return;
+  sfx.match();
+  const user = me();
+  const el = document.createElement('div');
+  el.className = 'modal-back match';
+  el.innerHTML = `<div class="match-box" role="dialog" aria-modal="true">
+    <div class="match-pics">
+      <div class="avatar">${avatarHtml(user)}</div>
+      <span class="match-heart">${I.heart}</span>
+      <div class="avatar"><img src="${esc(pet.photo)}" alt=""></div>
+    </div>
+    <h3>${t('matchT')}</h3>
+    <p>${t('matchS')}</p>
+    <button class="btn wide" data-m="chat">${t('matchWrite')}</button>
+    <button class="btn quiet wide" data-m="next">${t('matchNext')}</button>
+  </div>`;
+  el.addEventListener('click', e => {
+    const b = e.target.closest('[data-m]');
+    if (!b && e.target !== el) return;
+    sfx.tap();
+    el.remove();
+    if (b && b.dataset.m === 'chat') go('chat/' + chatKey(pet.id, user.id));
+  });
+  document.body.append(el);
+  el.querySelector('[data-m="chat"]').focus();
+}
+
+function viewChats(view) {
+  const list = myChats();
+  if (!list.length) {
+    view.innerHTML = `<section class="page empty">
+      <div class="empty-ico">${I.chat}</div>
+      <h1 class="title">${t('chatsEmptyT')}</h1>
+      <p class="sub">${t('chatsEmptyS')}</p>
+      <div class="btns"><button class="btn" data-act="go" data-to="search">${I.heart}${t('navSearch')}</button></div>
+    </section>`;
+    return;
+  }
+  view.innerHTML = `<section class="page chats">
+    <div class="page-head"><h1 class="title">${t('navChats')}</h1></div>
+    ${list.map((c, i) => {
+      const pet = petById(c.petId), m = lastMsg(c);
+      const preview = m ? (m.from === me().id ? t('you') : '') + esc(m.text) : t('noMsgs');
+      return `<button class="chat-item rise ${isUnread(c) ? 'unread' : ''}" style="--i:${i}" data-act="go" data-to="chat/${c.id}">
+        <img src="${esc(pet.photo)}" alt="">
+        <span class="ci-body">
+          <b>${esc(L(pet.name))}</b>
+          <small>${chatSub(c)}</small>
+          <small class="ci-last">${preview}</small>
+        </span>
+        <span class="ci-side">${m ? timeText(m.ts) : ''}${isUnread(c) ? '<i class="dot"></i>' : ''}</span>
+      </button>`;
+    }).join('')}
+  </section>`;
+}
+
+const msgHtml = m => `<div class="msg ${m.from === me().id ? 'me' : 'them'}">${esc(m.text)}<time>${timeText(m.ts)}</time></div>`;
+
+function viewChat(view, id) {
+  const c = db.chats[id];
+  const pet = c && petById(c.petId);
+  if (!c || !pet || (c.userId !== me().id && c.ownerId !== me().id)) return go('chats');
+  c.seen[me().id] = Date.now();
+  save();
+  renderTop();
+  view.innerHTML = `<section class="page chat-page" data-chat="${c.id}">
+    <div class="chat-head">
+      <button class="icon-btn" data-act="go" data-to="chats" aria-label="${t('back')}">${I.back}</button>
+      <img src="${esc(pet.photo)}" alt="">
+      <div><b>${esc(L(pet.name))}, ${ageText(pet.age)}</b><small>${chatSub(c)}</small></div>
+    </div>
+    <div class="msgs" id="msgs">${c.messages.length ? c.messages.map(msgHtml).join('') : `<p class="hello">${t('noMsgs')}</p>`}</div>
+    ${c.messages.length ? '' : `<div class="quick" id="quick">${['q1', 'q2', 'q3'].map(k => `<button type="button" data-act="quick">${t(k)}</button>`).join('')}</div>`}
+    <form class="chat-form" id="chat-form">
+      <input class="input" name="text" maxlength="400" autocomplete="off" placeholder="${t('msgPh')}" aria-label="${t('msgPh')}">
+      <button class="send-btn" type="submit" aria-label="${t('send')}">${I.send}</button>
+    </form>
+  </section>`;
+  const box = $('#msgs');
+  box.scrollTop = box.scrollHeight;
+  $('#chat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = e.target.text;
+    sendMsg(c, input.value);
+    input.value = '';
+    input.focus();
+  });
+}
+
+// Добавляет сообщение на экран, если этот чат сейчас открыт
+function showMsg(c, m) {
+  const box = $(`.chat-page[data-chat="${c.id}"] #msgs`);
+  if (!box) return false;
+  box.querySelector('.hello')?.remove();
+  $('#quick')?.remove();
+  box.querySelector('.typing')?.remove();
+  box.insertAdjacentHTML('beforeend', msgHtml(m));
+  box.scrollTop = box.scrollHeight;
+  return true;
+}
+
+function sendMsg(c, raw) {
+  const text = String(raw || '').trim();
+  if (!text) return;
+  const m = { from: me().id, text, ts: Date.now() };
+  c.messages.push(m);
+  c.seen[me().id] = m.ts;
+  save();
+  sfx.send();
+  showMsg(c, m);
+  if (!c.ownerId) autoReply(c);
+}
+
+// У тестовых анкет нет настоящего владельца: отвечает заготовленный сценарий
+function autoReply(c) {
+  const userId = me().id;
+  const box = $('#msgs');
+  if (box && !box.querySelector('.typing')) {
+    box.insertAdjacentHTML('beforeend', '<div class="msg them typing"><i></i><i></i><i></i></div>');
+    box.scrollTop = box.scrollHeight;
+  }
+  clearTimeout(c._timer);
+  c._timer = setTimeout(() => {
+    if (!db.chats[c.id] || db.session !== userId) return;
+    const n = c.messages.filter(x => x.from === 'auto').length;
+    const m = { from: 'auto', text: t('auto' + Math.min(n + 1, 4), L(petById(c.petId).name)), ts: Date.now() };
+    c.messages.push(m);
+    if (showMsg(c, m)) c.seen[userId] = m.ts;
+    save();
+    sfx.recv();
+    renderTop();
+  }, 1500);
+}
+
 /* ---------- Клики ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -1480,8 +1874,11 @@ document.addEventListener('click', e => {
     el.parentElement.style.setProperty('--pos', buttons.indexOf(el));
   }
   else if (act === 'pet-del') deletePet(el.dataset.id);
+  else if (act === 'chat-open') { const pet = petById(el.dataset.id); if (pet) go('chat/' + ensureChat(pet).id); }
+  else if (act === 'quick') { const page = el.closest('.chat-page'); if (page) sendMsg(db.chats[page.dataset.chat], el.textContent); }
   else if (act === 'avatar-del') { me().picture = ''; save(); render(); }
   else if (act === 'unlike') {
+    e.stopPropagation();
     const user = me();
     user.likes = user.likes.filter(id => id !== el.dataset.id);
     save(); render();

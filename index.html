@@ -233,7 +233,7 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
 .start-wrap { position: relative; width: 190px; height: 190px; margin: 44px auto 0; }
 .start-wrap::before, .start-wrap::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
-  border: 2px solid var(--accent); opacity: 0;
+  border: 2px solid var(--accent); opacity: 0; pointer-events: none;
   animation: ring 2.8s ease-out infinite;
 }
 .start-wrap::after { animation-delay: 1.4s; }

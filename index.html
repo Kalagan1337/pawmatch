@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PawMatch</title>
+  <meta name="description" content="PawMatch: знайомства для котів і собак. Dating for cats and dogs.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    // Тема ставится до отрисовки, чтобы страница не мигала
+    (function () {
+      var t = null;
+      try { t = (JSON.parse(localStorage.getItem('pawmatch')) || {}).theme; } catch (e) {}
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <style>
+/* ---------- Цвета и база ---------- */
+:root {
+  --bg: #f7f3ee;
+  --surface: #ffffff;
+  --text: #2a2420;
+  --muted: #8a7f76;
+  --line: #e9e1d9;
+  --accent: #d9734e;
+  --accent-text: #ffffff;
+  --accent-soft: #f6e4db;
+  --red: #e5383b;
+  --shadow: 0 10px 30px rgba(74, 48, 30, .10);
+  --radius: 22px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+[data-theme="dark"] {
+  --bg: #191614;
+  --surface: #24201d;
+  --text: #f3ece6;
+  --muted: #a1958b;
+  --line: #37312c;
+  --accent: #e88a63;
+  --accent-text: #1c1512;
+  --accent-soft: #3a2b23;
+  --red: #ff5a5f;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  transition: background .35s ease, color .35s ease;
+  overflow-x: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+h1, h2, h3, p { margin: 0; }
+img { display: block; }
+svg { display: block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+/* ---------- Шапка и навигация ---------- */
+.top {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px; padding: 0 20px;
+  background: var(--bg);
+  transition: background .35s ease;
+}
+.logo {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 800; font-size: 19px; letter-spacing: -.02em;
+  color: var(--text); text-decoration: none;
+}
+.logo svg { width: 24px; height: 24px; color: var(--accent); transition: transform .5s var(--ease); }
+.logo:hover svg { transform: rotate(-14deg) scale(1.1); }
+
+.icon-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--text);
+  transition: background .2s, transform .2s var(--ease);
+}
+.icon-btn:hover { background: var(--accent-soft); }
+.icon-btn:active { transform: scale(.9); }
+.icon-btn svg { width: 21px; height: 21px; }
+.theme-btn svg { animation: spin-in .5s var(--ease); }
+@keyframes spin-in { from { transform: rotate(-90deg) scale(.4); opacity: 0; } }
+
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-around;
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding: 0 12px env(safe-area-inset-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  transition: background .35s ease, border-color .35s ease;
+}
+.nav a {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 11.5px; font-weight: 600; color: var(--muted); text-decoration: none;
+  transition: color .2s, transform .2s var(--ease);
+}
+.nav a svg { width: 23px; height: 23px; }
+.nav a.active { color: var(--accent); }
+.nav a:active { transform: scale(.94); }
+.nav a.nav-main {
+  flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%;
+  justify-content: center; margin-top: -26px;
+  background: var(--accent); color: var(--accent-text);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.nav a.nav-main span { display: none; }
+.nav a.nav-main svg { width: 27px; height: 27px; }
+.nav a.nav-main:hover { transform: translateY(-2px) scale(1.04); }
+
+@media (min-width: 820px) {
+  .top { padding: 0 36px; height: 72px; }
+  .nav {
+    position: static; height: auto; padding: 0; gap: 8px;
+    background: none; border: 0; margin-left: auto; margin-right: 12px;
+  }
+  .nav a { flex: 0 0 auto; flex-direction: row; gap: 8px; font-size: 14.5px; padding: 10px 16px; border-radius: 999px; }
+  .nav a:hover { background: var(--accent-soft); color: var(--text); }
+  .nav a svg { width: 19px; height: 19px; }
+  .nav a.nav-main {
+    width: auto; height: auto; margin: 0; padding: 10px 20px; border-radius: 999px; order: -1;
+    box-shadow: none;
+  }
+  .nav a.nav-main:hover { background: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
+  .nav a.nav-main span { display: inline; }
+  .nav a.nav-main svg { width: 19px; height: 19px; }
+}
+
+/* ---------- Страницы ---------- */
+#view {
+  max-width: 980px; margin: 0 auto;
+  padding: 12px 20px calc(110px + env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 64px);
+}
+@media (min-width: 820px) { #view { padding: 24px 36px 60px; min-height: calc(100dvh - 72px); } }
+
+.page { animation: page-in .5s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+.rise { animation: page-in .55s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+
+.title { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; }
+.sub { color: var(--muted); font-size: 15px; line-height: 1.5; margin-top: 8px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 8px 0 24px; }
+
+/* ---------- Кнопки и поля ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 50px; padding: 0 24px; border-radius: 14px;
+  font-weight: 700; font-size: 15px;
+  background: var(--accent); color: var(--accent-text);
+  transition: transform .2s var(--ease), box-shadow .2s, background .2s, opacity .2s;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 18px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn:active { transform: scale(.97); }
+.btn svg { width: 19px; height: 19px; }
+.btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); }
+.btn.ghost:hover { box-shadow: var(--shadow); }
+.btn.quiet { background: none; color: var(--muted); height: 44px; padding: 0 14px; }
+.btn.quiet:hover { color: var(--text); box-shadow: none; background: var(--accent-soft); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.wide { width: 100%; }
+.btn.small { height: 40px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
+
+.field { display: block; margin-bottom: 14px; }
+.field > span { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 7px; }
+.input {
+  width: 100%; height: 50px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface); outline: none;
+  transition: border-color .2s, box-shadow .2s, background .35s;
+}
+textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-height: 1.5; }
+.input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.input::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.error { color: var(--red); font-size: 13.5px; font-weight: 600; min-height: 20px; margin: 2px 0 10px; }
+.error.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+.seg {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+  padding: 4px; border-radius: 14px; background: var(--accent-soft);
+}
+.seg button { position: relative; z-index: 1; height: 42px; border-radius: 11px; font-weight: 700; font-size: 14px; color: var(--muted); transition: color .25s; }
+.seg button.on { color: var(--text); }
+.seg .seg-pill {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
+  transform: translateX(calc(var(--pos, 0) * 100%));
+  background: var(--surface); border-radius: 11px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  transition: transform .35s var(--ease), background .35s;
+}
+
+/* ---------- Вход ---------- */
+.auth { min-height: calc(100dvh - 120px); display: grid; place-items: center; padding-bottom: 0; }
+.auth-card {
+  width: min(100%, 400px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 26px;
+  padding: 32px 28px; box-shadow: var(--shadow);
+  transition: background .35s, border-color .35s;
+}
+.auth-paw {
+  width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 18px;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  animation: bob 3.2s ease-in-out infinite;
+}
+.auth-paw svg { width: 30px; height: 30px; }
+@keyframes bob { 50% { transform: translateY(-5px) rotate(-6deg); } }
+.auth-card .title { text-align: center; font-size: 25px; }
+.auth-card .sub { text-align: center; margin-bottom: 22px; }
+.auth-card .seg { margin-bottom: 20px; }
+.auth-form { animation: page-in .35s var(--ease) both; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 18px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#gsi-slot { display: flex; justify-content: center; }
+
+/* ---------- Главная ---------- */
+.home { min-height: calc(100dvh - 220px); display: grid; place-items: center; text-align: center; }
+.home .title { font-size: clamp(30px, 6vw, 46px); }
+.home .sub { max-width: 380px; margin-left: auto; margin-right: auto; }
+.start-wrap { position: relative; width: 190px; height: 190px; margin: 44px auto 0; }
+.start-wrap::before, .start-wrap::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--accent); opacity: 0;
+  animation: ring 2.8s ease-out infinite;
+}
+.start-wrap::after { animation-delay: 1.4s; }
+@keyframes ring { 0% { transform: scale(.82); opacity: .55; } 100% { transform: scale(1.35); opacity: 0; } }
+.start {
+  position: absolute; inset: 22px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: var(--accent); color: var(--accent-text);
+  font-weight: 800; font-size: 16px; line-height: 1.2;
+  box-shadow: 0 16px 36px color-mix(in srgb, var(--accent) 45%, transparent);
+  transition: transform .3s var(--ease);
+}
+.start svg { width: 34px; height: 34px; transition: transform .4s var(--ease); }
+.start:hover { transform: scale(1.06); }
+.start:hover svg { transform: rotate(-12deg) scale(1.12); }
+.start:active { transform: scale(.95); }
+
+/* ---------- Выбор: коты, собаки, все ---------- */
+.choose { max-width: 720px; margin: 0 auto; text-align: center; padding-top: 4vh; }
+.choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 32px; }
+.choice {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 26px 14px 22px; text-align: center;
+  transition: transform .3s var(--ease), box-shadow .3s, border-color .3s, background .35s;
+}
+.choice:hover { transform: translateY(-6px); box-shadow: var(--shadow); border-color: var(--accent); }
+.choice:active { transform: scale(.97); }
+.choice-photos { display: flex; justify-content: center; margin-bottom: 16px; }
+.choice-photos img {
+  width: 84px; height: 84px; border-radius: 50%; object-fit: cover;
+  border: 3px solid var(--surface); background: var(--accent-soft);
+  transition: transform .35s var(--ease), border-color .35s;
+}
+.choice-photos img + img { margin-left: -30px; }
+.choice:hover .choice-photos img:first-child { transform: translateX(-5px) rotate(-5deg); }
+.choice:hover .choice-photos img:last-child { transform: translateX(5px) rotate(5deg); }
+.choice:hover .choice-photos img:only-child { transform: scale(1.07); }
+.choice b { display: block; font-size: 18px; font-weight: 800; }
+.choice small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+@media (max-width: 600px) {
+  .choices { grid-template-columns: 1fr; gap: 12px; }
+  .choice { display: flex; align-items: center; gap: 16px; padding: 14px 18px; text-align: left; }
+  .choice-photos { margin: 0; }
+  .choice-photos img { width: 62px; height: 62px; }
+  .choice-photos img + img { margin-left: -24px; }
+}
+
+/* ---------- Карточки ---------- */
+.deck-page { display: flex; flex-direction: column; align-items: center; }
+.deck-top { width: min(100%, 400px); display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--accent-soft); font-size: 13.5px; font-weight: 700; }
+.stack {
+  position: relative; width: min(100%, 400px);
+  height: min(calc(100dvh - 340px), 580px); min-height: 340px;
+  touch-action: pan-y;
+}
+@media (min-width: 820px) { .stack { height: min(calc(100dvh - 330px), 580px); } }
+.card {
+  position: absolute; inset: 0; border-radius: 26px; overflow: hidden;
+  background: var(--accent-soft); box-shadow: var(--shadow);
+  user-select: none; -webkit-user-select: none; touch-action: none;
+  transform-origin: 50% 100%;
+  transition: transform .45s var(--ease), opacity .45s ease;
+  will-change: transform;
+}
+.card[data-pos="0"] { z-index: 3; cursor: grab; }
+.card[data-pos="0"].drag { cursor: grabbing; transition: none; }
+.card[data-pos="1"] { z-index: 2; transform: translateY(14px) scale(.95); }
+.card[data-pos="2"] { z-index: 1; transform: translateY(28px) scale(.9); opacity: .7; }
+.card.enter { animation: card-enter .5s var(--ease) both; }
+@keyframes card-enter { from { opacity: 0; transform: translateY(46px) scale(.85); } }
+.card img.photo { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.card::after {
+  content: ""; position: absolute; inset: 40% 0 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(20, 12, 8, .88), rgba(20, 12, 8, 0));
+}
+.card-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 22px 64px 20px 22px; color: #fff; pointer-events: none; }
+.card-info h3 { font-size: 27px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: baseline; gap: 10px; }
+.card-info h3 span { font-size: 20px; font-weight: 500; opacity: .9; }
+.card-info .meta { font-size: 14.5px; opacity: .88; margin-top: 4px; }
+.card-info .about {
+  font-size: 14.5px; line-height: 1.5; opacity: 0; max-height: 0; overflow: hidden;
+  transition: max-height .45s var(--ease), opacity .35s, margin .45s var(--ease);
+}
+.card.open .card-info .about { max-height: 160px; opacity: .95; margin-top: 10px; }
+.card .test-tag {
+  position: absolute; top: 16px; left: 16px; z-index: 2;
+  font-size: 11.5px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  background: rgba(20, 12, 8, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: 5px 10px; border-radius: 999px;
+}
+.card .more {
+  position: absolute; right: 16px; bottom: 20px; z-index: 3;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; border: 1.5px solid rgba(255, 255, 255, .7);
+  transition: transform .35s var(--ease), background .2s;
+}
+.card .more svg { width: 16px; height: 16px; }
+.card.open .more { transform: rotate(180deg); background: rgba(255, 255, 255, .2); }
+.stamp {
+  position: absolute; top: 26px; z-index: 3; opacity: 0;
+  width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center;
+  background: #fff; color: var(--red); box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+}
+[data-theme="dark"] .stamp { color: #e5383b; }
+.stamp svg { width: 38px; height: 38px; }
+.stamp.like { left: 22px; transform: rotate(-12deg); }
+.stamp.nope { right: 22px; transform: rotate(12deg); }
+
+.actions { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 38px; }
+.act {
+  width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface); color: var(--red); border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  transition: transform .25s var(--ease), background .2s, color .2s, border-color .2s;
+}
+.act svg { width: 30px; height: 30px; transition: transform .3s var(--ease); }
+.act:hover { transform: translateY(-4px) scale(1.06); background: var(--red); color: #fff; border-color: var(--red); }
+.act:hover svg { transform: scale(1.12); }
+.act:active { transform: scale(.9); }
+.act.pulse { animation: act-pulse .45s var(--ease); }
+@keyframes act-pulse { 40% { transform: scale(1.22); } }
+.hint { color: var(--muted); font-size: 13px; margin-top: 16px; text-align: center; }
+@media (hover: none) { .hint.keys { display: none; } }
+
+/* Всплывающее сердце или крестик после выбора */
+.burst {
+  position: fixed; left: 50%; top: 44%; z-index: 50; pointer-events: none;
+  width: 150px; height: 150px; margin: -75px 0 0 -75px;
+  display: grid; place-items: center; color: #e5383b;
+  animation: burst .8s var(--ease) both;
+}
+.burst svg { width: 108px; height: 108px; filter: drop-shadow(0 10px 24px rgba(229, 56, 59, .45)); }
+.burst::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid #e5383b; animation: burst-ring .8s ease-out both;
+}
+.burst.like svg { animation: beat .8s ease both; }
+.burst.nope svg { animation: twist .8s var(--ease) both; }
+@keyframes burst { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; transform: scale(1.1); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+@keyframes burst-ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes beat { 25% { transform: scale(1.12); } 40% { transform: scale(.94); } 55% { transform: scale(1.08); } 70% { transform: scale(1); } }
+@keyframes twist { 0% { transform: rotate(-90deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(0); } }
+
+.empty { text-align: center; padding: 8vh 0; max-width: 380px; margin: 0 auto; }
+.empty-ico {
+  width: 76px; height: 76px; border-radius: 26px; margin: 0 auto 20px;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  animation: bob 3.2s ease-in-out infinite;
+}
+.empty-ico svg { width: 36px; height: 36px; }
+.empty .btns { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; }
+
+/* ---------- Мои анкеты ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px; }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr 1fr; gap: 12px; } }
+.pet {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
+  transition: transform .3s var(--ease), box-shadow .3s, background .35s, border-color .35s;
+}
+.pet:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
+.pet-photo { aspect-ratio: 4 / 5; overflow: hidden; background: var(--accent-soft); }
+.pet-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--ease); }
+.pet:hover .pet-photo img { transform: scale(1.06); }
+.pet-body { padding: 14px 16px 12px; }
+.pet-body b { font-size: 16.5px; font-weight: 800; }
+.pet-body small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; }
+.pet-acts { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 8px -8px 0; }
+.pet-acts button { font-size: 13px; font-weight: 700; padding: 7px 9px; border-radius: 9px; color: var(--muted); transition: background .2s, color .2s; }
+.pet-acts button:hover { background: var(--accent-soft); color: var(--text); }
+.pet-acts button.del:hover { color: var(--red); }
+.pet.leaving { animation: leave .35s ease forwards; }
+@keyframes leave { to { opacity: 0; transform: scale(.85); } }
+
+/* ---------- Форма анкеты ---------- */
+.form-page { max-width: 520px; margin: 0 auto; }
+.photo-drop {
+  position: relative; display: grid; place-items: center; text-align: center;
+  aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; cursor: pointer;
+  border: 2px dashed var(--line); background: var(--surface); color: var(--muted);
+  margin-bottom: 18px; transition: border-color .25s, background .35s, transform .25s var(--ease);
+}
+.photo-drop:hover, .photo-drop.over { border-color: var(--accent); transform: scale(1.01); }
+.photo-drop svg { width: 34px; height: 34px; margin: 0 auto 10px; color: var(--accent); }
+.photo-drop b { display: block; color: var(--text); font-size: 15px; }
+.photo-drop small { font-size: 13px; }
+.photo-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fade .4s ease; }
+.photo-drop.has { border-style: solid; }
+.photo-drop.has .ph-text { display: none; }
+.photo-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+@keyframes fade { from { opacity: 0; } }
+.form-btns { display: flex; gap: 10px; margin-top: 8px; }
+.form-btns .btn { flex: 1; }
+
+/* ---------- Профиль ---------- */
+.profile { max-width: 720px; margin: 0 auto; }
+.who {
+  display: flex; align-items: center; gap: 18px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px;
+  transition: background .35s, border-color .35s;
+}
+.avatar {
+  flex: 0 0 auto; width: 68px; height: 68px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; background: var(--accent); color: var(--accent-text);
+  font-size: 27px; font-weight: 800;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.who h2 { font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
+.who p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 30px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 16px; text-align: center; transition: background .35s, border-color .35s; }
+.stat b { display: block; font-size: 25px; font-weight: 800; }
+.stat small { color: var(--muted); font-size: 12.5px; }
+.h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 14px; }
+.liked { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.like-item { position: relative; border-radius: 18px; overflow: hidden; aspect-ratio: 1; background: var(--accent-soft); }
+.like-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+.like-item:hover img { transform: scale(1.08); }
+.like-item span { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 10px; color: #fff; font-weight: 700; font-size: 14px; background: linear-gradient(to top, rgba(20, 12, 8, .8), transparent); }
+.like-item button {
+  position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(20, 12, 8, .5); color: #fff;
+  opacity: 0; transition: opacity .2s, transform .2s var(--ease), background .2s;
+}
+.like-item button svg { width: 14px; height: 14px; }
+.like-item:hover button, .like-item button:focus-visible { opacity: 1; }
+.like-item button:hover { background: var(--red); transform: scale(1.1); }
+@media (hover: none) { .like-item button { opacity: 1; } }
+.profile-foot { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.note { color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+/* ---------- Окно и уведомление ---------- */
+.modal-back {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
+  background: rgba(20, 12, 8, .45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  animation: fade .25s ease;
+}
+.modal {
+  width: min(100%, 380px); background: var(--surface); border-radius: 24px; padding: 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .3); animation: modal-in .4s var(--ease);
+}
+@keyframes modal-in { from { opacity: 0; transform: translateY(20px) scale(.95); } }
+.modal h3 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+.modal p { color: var(--muted); font-size: 14.5px; line-height: 1.55; margin-top: 8px; }
+.modal code { background: var(--accent-soft); color: var(--text); padding: 1px 6px; border-radius: 6px; font-size: 13px; }
+.modal .btns { display: flex; gap: 10px; margin-top: 22px; }
+.modal .btns .btn { flex: 1; padding: 0 12px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 70;
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px;
+  padding: 12px 18px; border-radius: 14px; max-width: calc(100vw - 40px);
+  transition: transform .35s var(--ease), opacity .3s;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+@media (min-width: 820px) { .toast { bottom: 32px; } }
+
+/* ---------- Шапка: кнопки справа и выбор языка ---------- */
+.top-right { display: flex; align-items: center; gap: 4px; }
+.logo { background: none; border: 0; cursor: pointer; padding: 0; }
+.nav button { all: unset; cursor: pointer; }
+.lang-mini { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--accent-soft); margin-right: 6px; }
+.lang-mini button { height: 30px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; color: var(--muted); transition: background .25s, color .25s, transform .2s var(--ease); }
+.lang-mini button.on { background: var(--surface); color: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, .08); }
+.lang-mini button:active { transform: scale(.92); }
+.icon-btn.gear:hover svg { transform: rotate(60deg); }
+.icon-btn.gear svg { transition: transform .5s var(--ease); }
+.icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- Настройки ---------- */
+.settings { max-width: 560px; margin: 0 auto; }
+.box {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 20px; margin-bottom: 14px; transition: background .35s, border-color .35s;
+}
+.box h2 { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 14px; }
+.box .field:last-of-type { margin-bottom: 14px; }
+.box .btn + .btn { margin-top: 10px; }
+.avatar-edit { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.avatar-edit .avatar { width: 84px; height: 84px; font-size: 32px; transition: transform .3s var(--ease); }
+.avatar-edit .avatar:hover { transform: scale(1.05); }
+.avatar-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.avatar.pop img { animation: avatar-pop .5s var(--ease); }
+@keyframes avatar-pop { from { transform: scale(.6); opacity: 0; } }
+.who { justify-content: flex-start; }
+.who .btn { margin-left: auto; }
+@media (max-width: 520px) { .who { flex-wrap: wrap; } .who .btn { margin-left: 0; width: 100%; } }
+.card-info .city { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; opacity: .9; margin-top: 6px; }
+.card-info .city svg { width: 14px; height: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+  </style>
+</head>
+<body>
+  <header class="top" id="top"></header>
+  <main id="view"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script>
+/* PawMatch — знакомства для котов и собак.
+   Аккаунты, анкеты, лайки и настройки хранятся в localStorage браузера. */
+
+// Чтобы включить настоящий вход через Google, вставьте сюда Client ID
+// из Google Cloud Console (APIs & Services → Credentials → OAuth client ID, тип Web).
+const GOOGLE_CLIENT_ID = '';
+
+const KEY = 'pawmatch';
+const LANGS = ['uk', 'en'];
+const LANG_NAME = { uk: 'Українська', en: 'English' };
+const LANG_SHORT = { uk: 'UA', en: 'EN' };
+
+/* ---------- Тексты интерфейса: [украинский, английский] ---------- */
+const T = {
+  tagline: ['Знайомства для котів і собак', 'Dating for cats and dogs'],
+  tabLogin: ['Вхід', 'Sign in'],
+  tabReg: ['Реєстрація', 'Sign up'],
+  name: ['Ім’я', 'Name'],
+  namePh: ['Як вас звати', 'Your name'],
+  login: ['Логін', 'Username'],
+  loginPh: ['Наприклад, murka2026', 'For example, murka2026'],
+  pass: ['Пароль', 'Password'],
+  passPhNew: ['Не коротше 6 символів', 'At least 6 characters'],
+  passPh: ['Ваш пароль', 'Your password'],
+  btnLogin: ['Увійти', 'Sign in'],
+  btnReg: ['Створити акаунт', 'Create account'],
+  or: ['або', 'or'],
+  google: ['Увійти через Google', 'Sign in with Google'],
+  eEmpty: ['Введіть логін і пароль.', 'Enter your username and password.'],
+  eName: ['Введіть ім’я.', 'Enter your name.'],
+  eLogin: ['Логін: від 3 символів, латинські літери, цифри, крапка, дефіс.', 'Username: 3 or more characters, Latin letters, digits, dot, hyphen.'],
+  ePass: ['Пароль має бути не коротший за 6 символів.', 'The password must be at least 6 characters.'],
+  eTaken: ['Цей логін уже зайнятий.', 'This username is taken.'],
+  eWrong: ['Неправильний логін або пароль.', 'Wrong username or password.'],
+  welcome: ['Акаунт створено. Ласкаво просимо, {0}!', 'Account created. Welcome, {0}!'],
+  gTitle: ['Вхід через Google працює в демо-режимі', 'Google sign-in is in demo mode'],
+  gText: ['Справжній вхід через Google ще не підключено. Поки можна увійти під демо-акаунтом.', 'Real Google sign-in is not connected yet. For now you can use a demo account.'],
+  gOk: ['Увійти в демо', 'Use demo'],
+  cancel: ['Скасувати', 'Cancel'],
+  demoUser: ['Демо-користувач', 'Demo user'],
+  demoMail: ['демо-акаунт Google', 'Google demo account'],
+  navPets: ['Мої анкети', 'My pets'],
+  navSearch: ['Пошук', 'Search'],
+  navProfile: ['Профіль', 'Profile'],
+  settings: ['Налаштування', 'Settings'],
+  themeBtn: ['Змінити тему', 'Switch theme'],
+  hello: ['Привіт, {0}!', 'Hi, {0}!'],
+  homeSub: ['Гортайте анкети: вправо — подобається, вліво — ні.', 'Swipe right if you like a pet, left if you don’t.'],
+  start: ['Почати<br>пошук', 'Start<br>search'],
+  who: ['Кого шукаємо?', 'Who are you looking for?'],
+  whoSub: ['Вибір можна змінити будь-коли.', 'You can change this at any time.'],
+  cats: ['Коти', 'Cats'],
+  dogs: ['Собаки', 'Dogs'],
+  all: ['Усі разом', 'Everyone'],
+  both: ['Коти й собаки', 'Cats and dogs'],
+  left: ['Залишилось анкет: {0}', 'Profiles left: {0}'],
+  noneLeft: ['Усі анкети переглянуто', 'All profiles viewed'],
+  change: ['Змінити', 'Change'],
+  like: ['Подобається', 'Like'],
+  nope: ['Не подобається', 'Pass'],
+  hint: ['Натисніть на картку, щоб прочитати опис.', 'Tap the card to read the description.'],
+  hintKeys: [' Клавіші ← і → теж працюють.', ' The ← and → keys work too.'],
+  test: ['Тестова анкета', 'Test profile'],
+  emptyT: ['Анкети закінчилися', 'No more profiles'],
+  emptyS: ['Ви переглянули всі анкети в розділі «{0}». Тих, хто сподобався, шукайте в профілі.', 'You have seen every profile in “{0}”. The pets you liked are in your profile.'],
+  again: ['Переглянути знову', 'View again'],
+  other: ['Обрати інший розділ', 'Choose another section'],
+  openLiked: ['Відкрити вподобаних', 'Open liked pets'],
+  petsEmptyT: ['Анкет поки немає', 'No pet profiles yet'],
+  petsEmptyS: ['Додайте улюбленця: фото, кличку, місто, породу й кілька слів про характер.', 'Add your pet: a photo, name, city, breed and a few words about its character.'],
+  addPet: ['Додати анкету', 'Add a pet'],
+  add: ['Додати', 'Add'],
+  edit: ['Змінити', 'Edit'],
+  del: ['Видалити', 'Delete'],
+  newPet: ['Нова анкета', 'New pet profile'],
+  editPet: ['Анкета: {0}', 'Profile: {0}'],
+  photoT: ['Додайте фото улюбленця', 'Add a photo of your pet'],
+  photoS: ['Натисніть або перетягніть файл сюди', 'Click or drop a file here'],
+  kindL: ['Хто це', 'Who is it'],
+  kCat: ['Кіт або кішка', 'Cat'],
+  kDog: ['Собака', 'Dog'],
+  petName: ['Кличка', 'Name'],
+  petNamePh: ['Наприклад, Мурка', 'For example, Murka'],
+  ageL: ['Вік, років', 'Age, years'],
+  agePh: ['0, якщо менше року', '0 if under a year'],
+  breedL: ['Порода', 'Breed'],
+  breedPh: ['Наприклад, мейн-кун', 'For example, Maine Coon'],
+  noBreed: ['Без породи', 'Mixed breed'],
+  cityL: ['Місто', 'City'],
+  cityPh: ['Наприклад, Львів', 'For example, Lviv'],
+  sexL: ['Стать', 'Sex'],
+  boy: ['Хлопчик', 'Male'],
+  girl: ['Дівчинка', 'Female'],
+  aboutL: ['Про улюбленця', 'About the pet'],
+  aboutPh: ['Характер, звички, улюблені ігри', 'Character, habits, favourite games'],
+  save: ['Зберегти', 'Save'],
+  ePhoto: ['Додайте фото улюбленця.', 'Add a photo of your pet.'],
+  ePetName: ['Введіть кличку.', 'Enter the pet’s name.'],
+  eCity: ['Вкажіть місто.', 'Enter the city.'],
+  eAbout: ['Напишіть кілька слів про улюбленця.', 'Write a few words about your pet.'],
+  saved: ['Анкету збережено.', 'Profile saved.'],
+  added: ['Анкету додано.', 'Profile added.'],
+  badPhoto: ['Не вдалося відкрити це фото. Спробуйте інший файл.', 'Could not open this photo. Try another file.'],
+  noSpace: ['У браузері закінчилося місце. Видаліть одну з анкет із фото.', 'The browser is out of storage. Delete one of the profiles with a photo.'],
+  delT: ['Видалити анкету «{0}»?', 'Delete “{0}”?'],
+  delS: ['Анкета зникне з пошуку та зі списків уподобаних. Повернути її не вдасться.', 'The profile will disappear from search and from liked lists. This cannot be undone.'],
+  stLiked: ['сподобались', 'liked'],
+  stSeen: ['переглянуто', 'viewed'],
+  stMine: ['мої анкети', 'my pets'],
+  likedH: ['Сподобались', 'Liked pets'],
+  likedEmpty: ['Тут з’являться улюбленці, які вам сподобалися.', 'Pets you like will appear here.'],
+  unlike: ['Прибрати з уподобаних', 'Remove from liked'],
+  loginIs: ['Логін: {0}', 'Username: {0}'],
+  editProfile: ['Змінити профіль', 'Edit profile'],
+  secProfile: ['Профіль', 'Profile'],
+  avatarUp: ['Завантажити аватарку', 'Upload avatar'],
+  avatarDel: ['Прибрати', 'Remove'],
+  avatarOk: ['Аватарку оновлено.', 'Avatar updated.'],
+  yourCity: ['Ваше місто', 'Your city'],
+  profileSaved: ['Профіль збережено.', 'Profile saved.'],
+  secLang: ['Мова', 'Language'],
+  secTheme: ['Тема', 'Theme'],
+  light: ['Світла', 'Light'],
+  dark: ['Темна', 'Dark'],
+  secSound: ['Звуки', 'Sounds'],
+  on: ['Увімкнені', 'On'],
+  off: ['Вимкнені', 'Off'],
+  secData: ['Анкети й акаунт', 'Profiles and account'],
+  resetSeen: ['Показати всі анкети знову', 'Show all profiles again'],
+  resetDone: ['Усі анкети знову в пошуку.', 'All profiles are back in search.'],
+  logout: ['Вийти з акаунта', 'Sign out'],
+  underYear: ['до року', 'under a year'],
+  catM: ['Кіт', 'Male cat'],
+  catF: ['Кішка', 'Female cat'],
+  dogM: ['Пес', 'Male dog'],
+  dogF: ['Собака, дівчинка', 'Female dog'],
+};
+
+/* ---------- Тестовые анкеты (фото: dog.ceo и thecatapi.com) ---------- */
+const CAT = 'https://cdn2.thecatapi.com/images/';
+const DOG = 'https://images.dog.ceo/breeds/';
+const CITY = {
+  kyiv: ['Київ', 'Kyiv'], lviv: ['Львів', 'Lviv'], odesa: ['Одеса', 'Odesa'],
+  kharkiv: ['Харків', 'Kharkiv'], dnipro: ['Дніпро', 'Dnipro'],
+};
+const MIX = T.noBreed;
+const seed = (id, sex, age, city, photo, name, breed, about) =>
+  ({ id, kind: id[0] === 'c' ? 'cat' : 'dog', sex, age, city: CITY[city], photo: (id[0] === 'c' ? CAT : DOG) + photo, name, breed, about, test: true });
+const SEED = [
+  seed('c1', 'm', 2, 'kyiv', 'jdccz3ngk.jpg', ['Лео', 'Leo'], ['Корніш-рекс', 'Cornish Rex'],
+    ['Гасає квартирою о шостій ранку. Приносить м’ячик, як собака.', 'Races around the flat at six in the morning. Fetches a ball like a dog.']),
+  seed('d1', 'm', 4, 'lviv', 'labrador/n02099712_5844.jpg', ['Рекс', 'Rex'], ['Лабрадор', 'Labrador'],
+    ['Плаває в будь-якій калюжі. Знає команди «сидіти», «лежати» та «дай лапу».', 'Swims in every puddle. Knows “sit”, “down” and “give paw”.']),
+  seed('c2', 'f', 4, 'odesa', 'dr2.jpg', ['Мія', 'Mia'], ['Сіамська', 'Siamese'],
+    ['Балакуча: відповідає нявканням на кожну фразу. Годинами сидить на підвіконні.', 'Talkative: answers every sentence with a meow. Sits on the windowsill for hours.']),
+  seed('d2', 'f', 3, 'kharkiv', 'husky/n02110185_725.jpg', ['Альма', 'Alma'], ['Хаскі', 'Husky'],
+    ['Потребує довгих прогулянок, щонайменше дві години на день. Взимку щасливіша за всіх.', 'Needs long walks, at least two hours a day. Happiest of all in winter.']),
+  seed('c3', 'f', 5, 'dnipro', 'blt.jpg', ['Плюша', 'Plusha'], MIX,
+    ['Спить на спині посеред дивана. Ходить за господарем із кімнати в кімнату.', 'Sleeps on her back in the middle of the sofa. Follows her owner from room to room.']),
+  seed('d3', 'f', 2, 'kyiv', 'corgi-cardigan/n02113186_9063.jpg', ['Буся', 'Busia'], ['Коргі', 'Corgi'],
+    ['Дружить з усіма собаками у дворі. За шматочок сиру виконає будь-яку команду.', 'Friends with every dog in the yard. Will do any trick for a piece of cheese.']),
+  seed('c4', 'm', 3, 'lviv', 'dOqenzV1K.jpg', ['Мокко', 'Mocha'], MIX,
+    ['На руках сидіти не любить, зате завжди лягає поруч.', 'Doesn’t like being held but always lies down next to you.']),
+  seed('d4', 'f', 5, 'odesa', 'beagle/phoebe.jpg', ['Фібі', 'Phoebe'], ['Бігль', 'Beagle'],
+    ['На прогулянці йде по сліду й не чує, як її кличуть. Удома тиха й лагідна.', 'On walks she follows a scent and doesn’t hear her name. Quiet and gentle at home.']),
+  seed('c5', 'f', 2, 'kharkiv', '8mo.jpg', ['Кнопка', 'Knopka'], MIX,
+    ['Улюблене місце в домі — кухонна раковина. Воду п’є тільки з-під крана.', 'Her favourite spot is the kitchen sink. Drinks only from the tap.']),
+  seed('d5', 'm', 4, 'dnipro', 'pug/n02110958_13993.jpg', ['Пончик', 'Donut'], ['Мопс', 'Pug'],
+    ['Хропе голосніше за господаря. Гуляти готовий недовго, спати готовий завжди.', 'Snores louder than his owner. Ready for a short walk, always ready for a nap.']),
+  seed('c6', 'm', 3, 'kyiv', 'Mt-cUeiUY.jpg', ['Зефір', 'Zephyr'], ['Орієнтальна', 'Oriental'],
+    ['З новими людьми обережний. Тим, кому довіряє, муркоче годинами.', 'Careful with new people. Purrs for hours to those he trusts.']),
+  seed('d6', 'f', 3, 'lviv', 'shiba/shiba-16.jpg', ['Юкі', 'Yuki'], ['Сіба-іну', 'Shiba Inu'],
+    ['Самостійна й охайна. Обіймається лише з власної волі.', 'Independent and tidy. Cuddles only when she decides to.']),
+  seed('c7', 'm', 7, 'odesa', 'ano.jpg', ['Барсик', 'Barsik'], MIX,
+    ['Терплячий, ладнає з дітьми. Не боїться пилососа.', 'Patient and good with children. Not afraid of the vacuum cleaner.']),
+  seed('d7', 'm', 2, 'kharkiv', 'samoyed/n02111889_2030.jpg', ['Сніжок', 'Snowball'], ['Самоїд', 'Samoyed'],
+    ['Зустрічає біля дверей кожного гостя. Шерсті після нього вистачить на светр.', 'Greets every guest at the door. Sheds enough fur for a sweater.']),
+  seed('c8', 'm', 4, 'dnipro', 'ck6.jpg', ['Сімба', 'Simba'], MIX,
+    ['Домосід. Найбільше любить дрімати на дивані.', 'A homebody. Loves napping on the sofa most of all.']),
+  seed('d8', 'f', 6, 'kyiv', 'dachshund/dog-1018408_640.jpg', ['Груша', 'Grusha'], ['Такса', 'Dachshund'],
+    ['Риє нори в пледах. Гавкає на дверний дзвінок, навіть якщо він лунає з телевізора.', 'Digs burrows in blankets. Barks at the doorbell, even when it rings on TV.']),
+  seed('c9', 'm', 3, 'lviv', '6tj.jpg', ['Тиша', 'Tisha'], MIX,
+    ['Завжди шукає, де тепліше. Взимку не відходить від батареї.', 'Always looking for the warmest spot. Stays by the radiator all winter.']),
+  seed('d9', 'm', 3, 'odesa', 'retriever-golden/n02099601_9301.jpg', ['Арчі', 'Archie'], ['Золотистий ретривер', 'Golden Retriever'],
+    ['З м’ячем не розлучається. Принесе його стільки разів, скільки ви кинете.', 'Never lets go of his ball. Will fetch it as many times as you throw it.']),
+];
+
+/* ---------- Иконки ---------- */
+const I = {
+  paw: '<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="5.2" cy="10.6" rx="2.1" ry="2.7"/><ellipse cx="9.4" cy="6" rx="2.1" ry="2.8"/><ellipse cx="14.6" cy="6" rx="2.1" ry="2.8"/><ellipse cx="18.8" cy="10.6" rx="2.1" ry="2.7"/><path d="M12 11.2c-3 0-6 3.2-6 6.1 0 1.7 1.3 2.7 2.9 2.7 1.2 0 2-.6 3.1-.6s1.9.6 3.1.6c1.600 0 2.900-1 2.900-2.700 0-2.900-3-6.100-6-6.100z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.500-4.600-9.700-9.200C.7 8.300 2.700 4.500 6.400 4.500c2.200 0 3.900 1.200 5.600 3.200 1.700-2 3.400-3.200 5.600-3.200 3.700 0 5.700 3.800 4.100 7.300C19.500 16.400 12 21 12 21z"/></svg>',
+  cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5.500 5.500l13 13M18.500 5.500l-13 13"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1.400-3.600 4.400-5.500 8-5.500s6.600 1.900 8 5.500"/></svg>',
+  cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6.500" width="12" height="14" rx="3"/><path d="M8.500 3.500h8.500a3 3 0 0 1 3 3V17"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2.200M12 19.300v2.200M2.500 12h2.200M19.300 12h2.200M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.200"/><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l2-1.500-2-3.400-2.300.900a7.600 7.600 0 0 0-2.600-1.500L14 2.500h-4l-.500 2.500a7.600 7.600 0 0 0-2.600 1.500l-2.300-.900-2 3.400 2 1.500a7.600 7.600 0 0 0 0 3l-2 1.500 2 3.400 2.300-.900a7.600 7.600 0 0 0 2.600 1.500l.500 2.500h4l.500-2.500a7.600 7.600 0 0 0 2.600-1.500l2.300.900 2-3.400z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/></svg>',
+  down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17"/></svg>',
+  google: '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.500 12.200c0-.800-.100-1.500-.200-2.200H12v4.200h5.900a5 5 0 0 1-2.200 3.300v2.700h3.500c2.100-1.900 3.300-4.700 3.300-8z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.500-2.700c-1 .700-2.300 1.100-3.800 1.100-2.900 0-5.300-1.900-6.200-4.600H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.100a6.600 6.600 0 0 1 0-4.200V7.100H2.200a11 11 0 0 0 0 9.800l3.600-2.800z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.600 4.200 1.600l3.100-3.100A11 11 0 0 0 2.200 7.100l3.600 2.800C6.700 7.300 9.100 5.400 12 5.400z"/></svg>',
+};
+
+/* ---------- Хранилище ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let db = { users: {}, pets: [], session: null, theme: null, lang: null, sound: true, filter: 'all' };
+try { Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* хранилище недоступно или повреждено: работаем в памяти */ }
+if (!LANGS.includes(db.lang)) {
+  const nav = (navigator.language || 'uk').slice(0, 2);
+  db.lang = nav === 'en' ? 'en' : 'uk';
+}
+document.documentElement.lang = db.lang;
+
+const li = () => LANGS.indexOf(db.lang);
+const t = (k, a) => T[k][li()].replace('{0}', a ?? '');
+const L = v => (Array.isArray(v) ? v[li()] : v);
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch (e) {
+    if (e && e.name === 'QuotaExceededError') { toast(t('noSpace')); return false; }
+    return true; // хранилище выключено (например, в предпросмотре): данные живут до закрытия страницы
+  }
+}
+const me = () => db.users[db.session] || null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const allPets = () => [...SEED, ...db.pets];
+const petById = id => allPets().find(p => p.id === id);
+
+function ageText(n) {
+  n = Number(n);
+  if (!n) return t('underYear');
+  const d = n % 10, h = n % 100;
+  if (db.lang === 'en') return n + (n === 1 ? ' year' : ' years');
+  const one = d === 1 && h !== 11, few = d >= 2 && d <= 4 && (h < 12 || h > 14);
+  return n + (one ? ' рік' : few ? ' роки' : ' років');
+}
+const kindText = p => t((p.kind === 'cat' ? 'cat' : 'dog') + (p.sex === 'f' ? 'F' : 'M'));
+
+/* ---------- Звуки (синтезируются в браузере, файлы не нужны) ---------- */
+let actx = null;
+function tone(freq, dur, { type = 'sine', vol = .1, at = 0, to = 0 } = {}) {
+  if (!db.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const start = actx.currentTime + at;
+    const osc = actx.createOscillator(), gain = actx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, start + dur);
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(vol, start + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + dur);
+    osc.connect(gain); gain.connect(actx.destination);
+    osc.start(start); osc.stop(start + dur + .03);
+  } catch (e) { /* звук недоступен: работаем молча */ }
+}
+const sfx = {
+  tap: () => tone(620, .05, { vol: .04 }),
+  like: () => { tone(523, .14, { vol: .11 }); tone(784, .24, { vol: .11, at: .1 }); },
+  nope: () => tone(230, .22, { type: 'triangle', vol: .12, to: 110 }),
+  ok: () => { tone(660, .1, { vol: .08 }); tone(880, .18, { vol: .08, at: .09 }); },
+  err: () => tone(170, .16, { type: 'square', vol: .035 }),
+  flip: () => tone(420, .09, { vol: .05, to: 640 }),
+};
+
+/* ---------- Уведомление и окно ---------- */
+let toastTimer;
+function toast(text) {
+  const el = $('#toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function modal({ title, html, ok, danger = false }) {
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">
+      <h3>${title}</h3><p>${html}</p>
+      <div class="btns">
+        <button class="btn ghost" data-r="0">${t('cancel')}</button>
+        <button class="btn ${danger ? 'danger' : ''}" data-r="1">${ok}</button>
+      </div></div>`;
+    const close = r => { back.remove(); document.removeEventListener('keydown', onKey); resolve(r); };
+    const onKey = e => { if (e.key === 'Escape') close(false); };
+    back.addEventListener('click', e => {
+      if (e.target === back) return close(false);
+      const b = e.target.closest('[data-r]');
+      if (b) { sfx.tap(); close(b.dataset.r === '1'); }
+    });
+    document.addEventListener('keydown', onKey);
+    document.body.append(back);
+    back.querySelector('[data-r="1"]').focus();
+  });
+}
+
+/* ---------- Навигация (без перезагрузки страницы) ---------- */
+const ROUTES = ['auth', 'home', 'search', 'deck', 'pets', 'pet', 'profile', 'settings'];
+let R = { name: 'home', arg: null };
+function parseRoute(str) {
+  const [name, arg] = String(str || '').replace('#', '').split('/');
+  return { name: ROUTES.includes(name) ? name : 'home', arg: arg || null };
+}
+try { R = parseRoute(location.hash); } catch (e) { /* адрес недоступен */ }
+function go(to) {
+  R = parseRoute(to);
+  try { history.replaceState(null, '', '#' + R.name + (R.arg ? '/' + R.arg : '')); } catch (e) { /* не страшно */ }
+  render();
+}
+
+function setTheme(next) {
+  document.documentElement.dataset.theme = next;
+  db.theme = next;
+  save();
+}
+
+function renderTop() {
+  const user = me();
+  const r = R.name;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const inSearch = r === 'search' || r === 'deck';
+  $('#top').innerHTML = `
+    <button class="logo" data-act="go" data-to="home" aria-label="PawMatch">${I.paw}<span>PawMatch</span></button>
+    ${user ? `<nav class="nav" aria-label="${t('navSearch')}">
+      <a href="#pets" data-act="go" data-to="pets" class="${r === 'pets' || r === 'pet' ? 'active' : ''}">${I.cards}<span>${t('navPets')}</span></a>
+      <a href="#search" data-act="go" data-to="search" class="nav-main ${inSearch ? 'active' : ''}" aria-label="${t('navSearch')}">${I.heart}<span>${t('navSearch')}</span></a>
+      <a href="#profile" data-act="go" data-to="profile" class="${r === 'profile' ? 'active' : ''}">${I.user}<span>${t('navProfile')}</span></a>
+    </nav>` : ''}
+    <div class="top-right">
+      ${user ? `<button class="icon-btn gear ${r === 'settings' ? 'active' : ''}" data-act="go" data-to="settings" aria-label="${t('settings')}">${I.gear}</button>`
+        : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
+      <button class="icon-btn theme-btn" data-act="theme" aria-label="${t('themeBtn')}">${dark ? I.sun : I.moon}</button>
+    </div>`;
+}
+
+function render() {
+  if (!me()) R = { name: 'auth', arg: null };
+  else if (R.name === 'auth') R = { name: 'home', arg: null };
+  renderTop();
+  window.scrollTo(0, 0);
+  const views = { auth: viewAuth, home: viewHome, search: viewSearch, deck: viewDeck, pets: viewPets, pet: viewPetForm, profile: viewProfile, settings: viewSettings };
+  views[R.name]($('#view'), R.arg);
+}
+
+/* ---------- Пароли ---------- */
+async function hashPass(salt, pass) {
+  const text = salt + ':' + pass;
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (e) {
+    let h = 5381; // запасной вариант там, где нет crypto.subtle
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return 'x' + (h >>> 0).toString(16);
+  }
+}
+
+function signIn(user) {
+  db.session = user.id;
+  save();
+  sfx.ok();
+  go('home');
+}
+
+/* ---------- Вход и регистрация ---------- */
+let authMode = 'login';
+function viewAuth(view) {
+  const reg = authMode === 'register';
+  view.innerHTML = `<section class="page auth">
+    <div class="auth-card">
+      <div class="auth-paw">${I.paw}</div>
+      <h1 class="title">PawMatch</h1>
+      <p class="sub">${t('tagline')}</p>
+      <div class="seg" style="--n:2;--pos:${reg ? 1 : 0}">
+        <i class="seg-pill"></i>
+        <button type="button" class="${reg ? '' : 'on'}" data-act="auth-mode" data-mode="login">${t('tabLogin')}</button>
+        <button type="button" class="${reg ? 'on' : ''}" data-act="auth-mode" data-mode="register">${t('tabReg')}</button>
+      </div>
+      <form class="auth-form" id="auth-form" novalidate>
+        ${reg ? `<label class="field"><span>${t('name')}</span><input class="input" name="name" autocomplete="name" placeholder="${t('namePh')}" maxlength="40"></label>` : ''}
+        <label class="field"><span>${t('login')}</span><input class="input" name="login" autocomplete="username" placeholder="${t('loginPh')}" maxlength="30"></label>
+        <label class="field"><span>${t('pass')}</span><input class="input" type="password" name="pass" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${t(reg ? 'passPhNew' : 'passPh')}"></label>
+        <p class="error" id="auth-error"></p>
+        <button class="btn wide" type="submit">${t(reg ? 'btnReg' : 'btnLogin')}</button>
+      </form>
+      <div class="or">${t('or')}</div>
+      <div id="gsi-slot"><button class="btn ghost wide" type="button" data-act="google">${I.google}${t('google')}</button></div>
+    </div>
+  </section>`;
+  $('#auth-form').addEventListener('submit', onAuthSubmit);
+  setupGoogle();
+}
+
+function showError(sel, text) {
+  const el = $(sel);
+  el.textContent = text;
+  el.classList.remove('shake');
+  void el.offsetWidth;
+  el.classList.add('shake');
+  sfx.err();
+}
+
+async function onAuthSubmit(e) {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const login = String(f.get('login') || '').trim().toLowerCase();
+  const pass = String(f.get('pass') || '');
+  const err = k => showError('#auth-error', t(k));
+  if (!login || !pass) return err('eEmpty');
+  const found = Object.values(db.users).find(u => u.login === login && u.provider === 'local');
+
+  if (authMode === 'register') {
+    const name = String(f.get('name') || '').trim();
+    if (!name) return err('eName');
+    if (!/^[a-z0-9_.-]{3,30}$/.test(login)) return err('eLogin');
+    if (pass.length < 6) return err('ePass');
+    if (found) return err('eTaken');
+    const salt = uid();
+    const user = { id: uid(), provider: 'local', login, name, city: '', picture: '', salt, hash: await hashPass(salt, pass), likes: [], seen: [] };
+    db.users[user.id] = user;
+    signIn(user);
+    toast(t('welcome', name));
+  } else {
+    if (!found || found.hash !== await hashPass(found.salt, pass)) return err('eWrong');
+    signIn(found);
+  }
+}
+
+function googleUser({ sub, name, email, picture }) {
+  let user = Object.values(db.users).find(u => u.provider === 'google' && u.sub === sub);
+  if (!user) {
+    user = { id: uid(), provider: 'google', sub, name, email, picture: picture || '', city: '', likes: [], seen: [] };
+    db.users[user.id] = user;
+  }
+  signIn(user);
+}
+
+function setupGoogle() {
+  if (!GOOGLE_CLIENT_ID) return;
+  const init = () => {
+    if (!$('#gsi-slot')) return;
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: res => {
+        const part = res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        googleUser(JSON.parse(decodeURIComponent(escape(atob(part)))));
+      },
+    });
+    $('#gsi-slot').innerHTML = '';
+    google.accounts.id.renderButton($('#gsi-slot'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: db.lang, width: 320 });
+  };
+  if (window.google && google.accounts) return init();
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client';
+  s.onload = init;
+  document.head.append(s);
+}
+
+async function googleDemo() {
+  const ok = await modal({ title: t('gTitle'), html: t('gText'), ok: t('gOk') });
+  if (ok) googleUser({ sub: 'demo', name: t('demoUser'), email: t('demoMail') });
+}
+
+/* ---------- Главная ---------- */
+function viewHome(view) {
+  view.innerHTML = `<section class="page home"><div>
+    <h1 class="title rise">${t('hello', esc(me().name.split(' ')[0]))}</h1>
+    <p class="sub rise" style="--i:1">${t('homeSub')}</p>
+    <div class="start-wrap rise" style="--i:2">
+      <button class="start" data-act="go" data-to="search">${I.paw}<span>${t('start')}</span></button>
+    </div>
+  </div></section>`;
+}
+
+/* ---------- Кого ищем ---------- */
+function viewSearch(view) {
+  const cats = SEED.filter(p => p.kind === 'cat'), dogs = SEED.filter(p => p.kind === 'dog');
+  const left = kind => { const n = deckFor(kind).length; return n ? t('left', n) : t('noneLeft'); };
+  view.innerHTML = `<section class="page choose">
+    <h1 class="title rise">${t('who')}</h1>
+    <p class="sub rise" style="--i:1">${t('whoSub')}</p>
+    <div class="choices">
+      <button class="choice rise" style="--i:2" data-act="filter" data-kind="cat">
+        <div class="choice-photos"><img src="${cats[3].photo}" alt=""></div>
+        <div><b>${t('cats')}</b><small>${left('cat')}</small></div>
+      </button>
+      <button class="choice rise" style="--i:3" data-act="filter" data-kind="dog">
+        <div class="choice-photos"><img src="${dogs[0].photo}" alt=""></div>
+        <div><b>${t('dogs')}</b><small>${left('dog')}</small></div>
+      </button>
+      <button class="choice rise" style="--i:4" data-act="filter" data-kind="all">
+        <div class="choice-photos"><img src="${cats[1].photo}" alt=""><img src="${dogs[6].photo}" alt=""></div>
+        <div><b>${t('all')}</b><small>${left('all')}</small></div>
+      </button>
+    </div>
+  </section>`;
+}
+
+/* ---------- Карточки ---------- */
+const filterName = k => t({ cat: 'cats', dog: 'dogs', all: 'both' }[k]);
+let queue = [];
+let busy = false;
+
+function deckFor(kind) {
+  const user = me();
+  return allPets().filter(p => p.owner !== user.id && (kind === 'all' || p.kind === kind) && !user.seen.includes(p.id));
+}
+
+function cardEl(pet, pos) {
+  const el = document.createElement('article');
+  el.className = 'card enter';
+  el.dataset.pos = pos;
+  el.dataset.id = pet.id;
+  el.innerHTML = `
+    <img class="photo" src="${esc(pet.photo)}" alt="${esc(L(pet.name))}, ${esc(L(pet.breed))}" draggable="false">
+    ${pet.test ? `<span class="test-tag">${t('test')}</span>` : ''}
+    <div class="stamp like">${I.heart}</div>
+    <div class="stamp nope">${I.cross}</div>
+    <div class="card-info">
+      <h3>${esc(L(pet.name))} <span>${ageText(pet.age)}</span></h3>
+      <div class="meta">${esc(L(pet.breed))} · ${kindText(pet)}</div>
+      ${pet.city ? `<div class="city">${I.pin}${esc(L(pet.city))}</div>` : ''}
+      <div class="about">${esc(L(pet.about))}</div>
+    </div>
+    <span class="more" aria-hidden="true">${I.down}</span>`;
+  return el;
+}
+
+function viewDeck(view) {
+  const kind = ['cat', 'dog', 'all'].includes(db.filter) ? db.filter : 'all';
+  queue = deckFor(kind);
+  busy = false;
+  if (!queue.length) return deckEmpty(view, kind);
+  view.innerHTML = `<section class="page deck-page">
+    <div class="deck-top">
+      <span class="chip">${filterName(kind)}</span>
+      <button class="btn quiet small" data-act="go" data-to="search">${t('change')}</button>
+    </div>
+    <div class="stack" id="stack"></div>
+    <div class="actions">
+      <button class="act" data-act="nope" aria-label="${t('nope')}">${I.cross}</button>
+      <button class="act" data-act="like" aria-label="${t('like')}">${I.heart}</button>
+    </div>
+    <p class="hint">${t('hint')}<span class="keys">${t('hintKeys')}</span></p>
+  </section>`;
+  const stack = $('#stack');
+  queue.slice(0, 3).forEach((p, i) => stack.append(cardEl(p, i)));
+  bindDrag(stack);
+}
+
+function deckEmpty(view, kind) {
+  view.innerHTML = `<section class="page empty">
+    <div class="empty-ico">${I.paw}</div>
+    <h1 class="title">${t('emptyT')}</h1>
+    <p class="sub">${t('emptyS', filterName(kind))}</p>
+    <div class="btns">
+      <button class="btn" data-act="reset-seen" data-scope="${kind}">${t('again')}</button>
+      <button class="btn ghost" data-act="go" data-to="search">${t('other')}</button>
+      <button class="btn quiet" data-act="go" data-to="profile">${t('openLiked')}</button>
+    </div>
+  </section>`;
+}
+
+function burst(like) {
+  const b = document.createElement('div');
+  b.className = 'burst ' + (like ? 'like' : 'nope');
+  b.innerHTML = like ? I.heart : I.cross;
+  document.body.append(b);
+  setTimeout(() => b.remove(), 850);
+}
+
+function decide(like, dy = 0) {
+  const stack = $('#stack');
+  if (!stack || busy || !queue.length) return;
+  busy = true;
+  const pet = queue.shift();
+  const user = me();
+  user.seen.push(pet.id);
+  if (like && !user.likes.includes(pet.id)) user.likes.push(pet.id);
+  save();
+  like ? sfx.like() : sfx.nope();
+
+  const top = stack.querySelector('.card[data-pos="0"]');
+  const dir = like ? 1 : -1;
+  top.classList.remove('drag', 'enter');
+  top.querySelector(like ? '.stamp.like' : '.stamp.nope').style.opacity = 1;
+  top.dataset.pos = 'out';
+  top.style.zIndex = 4;
+  top.style.transition = 'transform .5s cubic-bezier(.4,0,.6,1), opacity .5s ease';
+  top.style.transform = `translate(${dir * (innerWidth * .6 + 300)}px, ${dy - 30}px) rotate(${dir * 24}deg)`;
+  top.style.opacity = 0;
+  burst(like);
+  const btn = $(`.act[data-act="${like ? 'like' : 'nope'}"]`);
+  btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
+
+  stack.querySelectorAll('.card:not([data-pos="out"])').forEach(c => { c.classList.remove('enter'); c.dataset.pos = Number(c.dataset.pos) - 1; });
+  if (queue[2]) stack.append(cardEl(queue[2], 2));
+
+  setTimeout(() => {
+    top.remove();
+    busy = false;
+    if (!queue.length && R.name === 'deck') deckEmpty($('#view'), db.filter);
+  }, 420);
+}
+
+function bindDrag(stack) {
+  let card = null, sx = 0, sy = 0, dx = 0, dy = 0, moved = false;
+  stack.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.card[data-pos="0"]');
+    if (!c || busy) return;
+    card = c; sx = e.clientX; sy = e.clientY; dx = dy = 0; moved = false;
+    try { card.setPointerCapture(e.pointerId); } catch (err) { /* не страшно */ }
+    card.classList.remove('enter');
+  });
+  stack.addEventListener('pointermove', e => {
+    if (!card) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true;
+    card.classList.add('drag');
+    card.style.transform = `translate(${dx}px, ${dy * .5}px) rotate(${dx * .05}deg)`;
+    card.querySelector('.stamp.like').style.opacity = Math.max(0, Math.min(1, dx / 90));
+    card.querySelector('.stamp.nope').style.opacity = Math.max(0, Math.min(1, -dx / 90));
+  });
+  const end = () => {
+    if (!card) return;
+    const c = card; card = null;
+    c.classList.remove('drag');
+    if (!moved) { sfx.flip(); return c.classList.toggle('open'); }
+    if (Math.abs(dx) > 100) return decide(dx > 0, dy * .5);
+    c.style.transform = '';
+    c.querySelectorAll('.stamp').forEach(s => (s.style.opacity = 0));
+  };
+  stack.addEventListener('pointerup', end);
+  stack.addEventListener('pointercancel', end);
+}
+
+document.addEventListener('keydown', e => {
+  if (R.name !== 'deck' || $('.modal-back')) return;
+  if (e.key === 'ArrowRight') decide(true);
+  if (e.key === 'ArrowLeft') decide(false);
+});
+
+/* ---------- Мои анкеты ---------- */
+function viewPets(view) {
+  const mine = db.pets.filter(p => p.owner === me().id);
+  if (!mine.length) {
+    view.innerHTML = `<section class="page empty">
+      <div class="empty-ico">${I.cards}</div>
+      <h1 class="title">${t('petsEmptyT')}</h1>
+      <p class="sub">${t('petsEmptyS')}</p>
+      <div class="btns"><button class="btn" data-act="go" data-to="pet/new">${I.plus}${t('addPet')}</button></div>
+    </section>`;
+    return;
+  }
+  view.innerHTML = `<section class="page">
+    <div class="page-head">
+      <h1 class="title">${t('navPets')}</h1>
+      <button class="btn small" data-act="go" data-to="pet/new">${I.plus}${t('add')}</button>
+    </div>
+    <div class="grid">
+      ${mine.map((p, i) => `<article class="pet rise" style="--i:${i}" data-id="${p.id}">
+        <div class="pet-photo"><img src="${esc(p.photo)}" alt="${esc(p.name)}"></div>
+        <div class="pet-body">
+          <b>${esc(p.name)}, ${ageText(p.age)}</b>
+          <small>${esc(p.breed)} · ${kindText(p)}</small>
+          ${p.city ? `<small>${esc(p.city)}</small>` : ''}
+          <div class="pet-acts">
+            <button data-act="go" data-to="pet/${p.id}">${t('edit')}</button>
+            <button class="del" data-act="pet-del" data-id="${p.id}">${t('del')}</button>
+          </div>
+        </div>
+      </article>`).join('')}
+    </div>
+  </section>`;
+}
+
+let formPhoto = '';
+function viewPetForm(view, id) {
+  const pet = id && id !== 'new' ? db.pets.find(p => p.id === id && p.owner === me().id) : null;
+  if (id !== 'new' && !pet) return go('pets');
+  formPhoto = pet ? pet.photo : '';
+  const kind = pet ? pet.kind : 'cat', sex = pet ? pet.sex : 'm';
+  view.innerHTML = `<section class="page form-page">
+    <div class="page-head"><h1 class="title">${pet ? t('editPet', esc(pet.name)) : t('newPet')}</h1></div>
+    <form id="pet-form" novalidate>
+      <label class="photo-drop ${formPhoto ? 'has' : ''}" id="drop">
+        ${formPhoto ? `<img src="${esc(formPhoto)}" alt="">` : ''}
+        <div class="ph-text">${I.photo}<b>${t('photoT')}</b><small>${t('photoS')}</small></div>
+        <input type="file" accept="image/*" id="photo-input" aria-label="${t('photoT')}">
+      </label>
+      <div class="field"><span>${t('kindL')}</span>
+        <div class="seg" style="--n:2;--pos:${kind === 'dog' ? 1 : 0}" data-name="kind">
+          <i class="seg-pill"></i>
+          <button type="button" class="${kind === 'cat' ? 'on' : ''}" data-act="seg" data-val="cat">${t('kCat')}</button>
+          <button type="button" class="${kind === 'dog' ? 'on' : ''}" data-act="seg" data-val="dog">${t('kDog')}</button>
+        </div>
+      </div>
+      <div class="row2">
+        <label class="field"><span>${t('petName')}</span><input class="input" name="name" maxlength="24" placeholder="${t('petNamePh')}" value="${esc(pet?.name)}"></label>
+        <label class="field"><span>${t('ageL')}</span><input class="input" name="age" type="number" min="0" max="30" placeholder="${t('agePh')}" value="${esc(pet?.age)}"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>${t('breedL')}</span><input class="input" name="breed" maxlength="40" placeholder="${t('breedPh')}" value="${esc(pet?.breed)}"></label>
+        <label class="field"><span>${t('cityL')}</span><input class="input" name="city" maxlength="40" placeholder="${t('cityPh')}" value="${esc(pet ? pet.city : me().city)}"></label>
+      </div>
+      <div class="field"><span>${t('sexL')}</span>
+        <div class="seg" style="--n:2;--pos:${sex === 'f' ? 1 : 0}" data-name="sex">
+          <i class="seg-pill"></i>
+          <button type="button" class="${sex === 'm' ? 'on' : ''}" data-act="seg" data-val="m">${t('boy')}</button>
+          <button type="button" class="${sex === 'f' ? 'on' : ''}" data-act="seg" data-val="f">${t('girl')}</button>
+        </div>
+      </div>
+      <label class="field"><span>${t('aboutL')}</span><textarea class="input" name="about" maxlength="220" placeholder="${t('aboutPh')}">${esc(pet?.about)}</textarea></label>
+      <p class="error" id="pet-error"></p>
+      <div class="form-btns">
+        <button class="btn ghost" type="button" data-act="go" data-to="pets">${t('cancel')}</button>
+        <button class="btn" type="submit">${t(pet ? 'save' : 'addPet')}</button>
+      </div>
+    </form>
+  </section>`;
+
+  const drop = $('#drop');
+  const setPhoto = file => {
+    if (!file || !file.type.startsWith('image/')) return;
+    shrinkImage(file, 900).then(url => {
+      formPhoto = url;
+      drop.classList.add('has');
+      drop.querySelector('img')?.remove();
+      drop.insertAdjacentHTML('afterbegin', `<img src="${url}" alt="">`);
+      sfx.ok();
+    }).catch(() => toast(t('badPhoto')));
+  };
+  $('#photo-input').addEventListener('change', e => setPhoto(e.target.files[0]));
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); setPhoto(e.dataTransfer.files[0]); });
+
+  $('#pet-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const seg = n => $(`.seg[data-name="${n}"] .on`).dataset.val;
+    const data = {
+      kind: seg('kind'), sex: seg('sex'), photo: formPhoto,
+      name: String(f.get('name')).trim(), breed: String(f.get('breed')).trim() || t('noBreed'),
+      city: String(f.get('city')).trim(), about: String(f.get('about')).trim(),
+      age: Math.max(0, Math.min(30, parseInt(f.get('age'), 10) || 0)),
+    };
+    const err = !data.photo ? 'ePhoto' : !data.name ? 'ePetName' : !data.city ? 'eCity' : !data.about ? 'eAbout' : '';
+    if (err) return showError('#pet-error', t(err));
+    const before = JSON.stringify(db.pets);
+    if (pet) Object.assign(pet, data);
+    else db.pets.push({ id: 'p' + uid(), owner: me().id, ...data });
+    if (!save()) { db.pets = JSON.parse(before); return; }
+    sfx.ok();
+    toast(t(pet ? 'saved' : 'added'));
+    go('pets');
+  });
+}
+
+// Уменьшает фото, чтобы оно поместилось в хранилище браузера. square: обрезать до квадрата (для аватарки)
+function shrinkImage(file, max, square = false) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      if (square) {
+        const side = Math.min(img.width, img.height);
+        c.width = c.height = Math.min(max, side);
+        ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
+      } else {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+      }
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', .82));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+async function deletePet(id) {
+  const pet = db.pets.find(p => p.id === id);
+  if (!pet) return;
+  const ok = await modal({ title: t('delT', esc(pet.name)), html: t('delS'), ok: t('del'), danger: true });
+  if (!ok) return;
+  db.pets = db.pets.filter(p => p.id !== id);
+  Object.values(db.users).forEach(u => { u.likes = u.likes.filter(x => x !== id); u.seen = u.seen.filter(x => x !== id); });
+  save();
+  const el = $(`.pet[data-id="${id}"]`);
+  if (el) { el.classList.add('leaving'); setTimeout(render, 330); } else render();
+}
+
+/* ---------- Профиль ---------- */
+const avatarHtml = user => (user.picture ? `<img src="${esc(user.picture)}" alt="" referrerpolicy="no-referrer">` : esc((user.name[0] || '?').toUpperCase()));
+
+function viewProfile(view) {
+  const user = me();
+  const liked = user.likes.map(petById).filter(Boolean).reverse();
+  const mine = db.pets.filter(p => p.owner === user.id).length;
+  const sub = [user.provider === 'google' ? esc(user.email) : t('loginIs', esc(user.login)), esc(user.city)].filter(Boolean).join(' · ');
+  view.innerHTML = `<section class="page profile">
+    <div class="who rise">
+      <div class="avatar">${avatarHtml(user)}</div>
+      <div><h2>${esc(user.name)}</h2><p>${sub}</p></div>
+      <button class="btn ghost small" data-act="go" data-to="settings">${t('editProfile')}</button>
+    </div>
+    <div class="stats rise" style="--i:1">
+      <div class="stat"><b>${liked.length}</b><small>${t('stLiked')}</small></div>
+      <div class="stat"><b>${user.seen.length}</b><small>${t('stSeen')}</small></div>
+      <div class="stat"><b>${mine}</b><small>${t('stMine')}</small></div>
+    </div>
+    <h2 class="h2 rise" style="--i:2">${t('likedH')}</h2>
+    ${liked.length ? `<div class="liked">${liked.map((p, i) => `<div class="like-item rise" style="--i:${i + 2}">
+        <img src="${esc(p.photo)}" alt="${esc(L(p.name))}, ${esc(L(p.breed))}">
+        <span>${esc(L(p.name))}, ${ageText(p.age)}</span>
+        <button data-act="unlike" data-id="${p.id}" aria-label="${t('unlike')}">${I.cross}</button>
+      </div>`).join('')}</div>`
+      : `<p class="note rise" style="--i:3">${t('likedEmpty')}</p>`}
+  </section>`;
+}
+
+/* ---------- Настройки ---------- */
+const segHtml = (key, value, options) => `<div class="seg" style="--n:${options.length};--pos:${options.findIndex(o => o[0] === value)}">
+  <i class="seg-pill"></i>
+  ${options.map(o => `<button type="button" class="${o[0] === value ? 'on' : ''}" data-act="set" data-k="${key}" data-v="${o[0]}">${o[1]}</button>`).join('')}
+</div>`;
+
+function viewSettings(view) {
+  const user = me();
+  const theme = document.documentElement.dataset.theme;
+  view.innerHTML = `<section class="page settings">
+    <div class="page-head"><h1 class="title">${t('settings')}</h1></div>
+    <div class="box rise">
+      <h2>${t('secProfile')}</h2>
+      <div class="avatar-edit">
+        <div class="avatar" id="avatar">${avatarHtml(user)}</div>
+        <div class="avatar-btns">
+          <label class="btn small file-btn">${t('avatarUp')}<input type="file" accept="image/*" id="avatar-input"></label>
+          ${user.picture ? `<button class="btn ghost small" data-act="avatar-del">${t('avatarDel')}</button>` : ''}
+        </div>
+      </div>
+      <form id="profile-form" novalidate>
+        <label class="field"><span>${t('name')}</span><input class="input" name="name" maxlength="40" value="${esc(user.name)}"></label>
+        <label class="field"><span>${t('yourCity')}</span><input class="input" name="city" maxlength="40" placeholder="${t('cityPh')}" value="${esc(user.city)}"></label>
+        <p class="error" id="profile-error"></p>
+        <button class="btn" type="submit">${t('save')}</button>
+      </form>
+    </div>
+    <div class="box rise" style="--i:1"><h2>${t('secLang')}</h2>${segHtml('lang', db.lang, LANGS.map(l => [l, LANG_NAME[l]]))}</div>
+    <div class="box rise" style="--i:2"><h2>${t('secTheme')}</h2>${segHtml('theme', theme, [['light', t('light')], ['dark', t('dark')]])}</div>
+    <div class="box rise" style="--i:3"><h2>${t('secSound')}</h2>${segHtml('sound', db.sound ? 'on' : 'off', [['on', t('on')], ['off', t('off')]])}</div>
+    <div class="box rise" style="--i:4">
+      <h2>${t('secData')}</h2>
+      <button class="btn ghost wide" data-act="reset-seen" data-scope="all">${t('resetSeen')}</button>
+      <button class="btn ghost wide" data-act="logout">${t('logout')}</button>
+    </div>
+  </section>`;
+
+  $('#avatar-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    shrinkImage(file, 320, true).then(url => {
+      const old = user.picture;
+      user.picture = url;
+      if (!save()) { user.picture = old; return; }
+      sfx.ok();
+      toast(t('avatarOk'));
+      render();
+      $('#avatar').classList.add('pop');
+    }).catch(() => toast(t('badPhoto')));
+  });
+  $('#profile-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const name = String(f.get('name')).trim();
+    if (!name) return showError('#profile-error', t('eName'));
+    user.name = name;
+    user.city = String(f.get('city')).trim();
+    save();
+    sfx.ok();
+    toast(t('profileSaved'));
+    render();
+  });
+}
+
+function applySetting(key, value) {
+  if (key === 'lang') { db.lang = value; document.documentElement.lang = value; }
+  if (key === 'theme') document.documentElement.dataset.theme = db.theme = value;
+  if (key === 'sound') db.sound = value === 'on';
+  save();
+  if (key === 'sound' && db.sound) sfx.ok();
+  if (key === 'lang' || R.name === 'auth') return render();
+  // Без перерисовки страницы: двигаем переключатель и обновляем шапку
+  document.querySelectorAll(`[data-act="set"][data-k="${key}"]`).forEach(b => {
+    const on = b.dataset.v === value;
+    b.classList.toggle('on', on);
+    if (on) b.parentElement.style.setProperty('--pos', [...b.parentElement.querySelectorAll('button')].indexOf(b));
+  });
+  renderTop();
+}
+
+/* ---------- Клики ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  if (el.tagName === 'A') e.preventDefault();
+  const act = el.dataset.act;
+  if (act !== 'like' && act !== 'nope') sfx.tap();
+
+  if (act === 'go') go(el.dataset.to);
+  else if (act === 'theme') applySetting('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  else if (act === 'set') applySetting(el.dataset.k, el.dataset.v);
+  else if (act === 'auth-mode') { authMode = el.dataset.mode; render(); }
+  else if (act === 'google') googleDemo();
+  else if (act === 'filter') { db.filter = el.dataset.kind; save(); go('deck'); }
+  else if (act === 'like') decide(true);
+  else if (act === 'nope') decide(false);
+  else if (act === 'reset-seen') {
+    const user = me();
+    const scope = el.dataset.scope || 'all';
+    user.seen = user.seen.filter(id => { const p = petById(id); return p && scope !== 'all' && p.kind !== scope; });
+    save();
+    if (R.name !== 'deck') toast(t('resetDone'));
+    render();
+  }
+  else if (act === 'seg') {
+    const buttons = [...el.parentElement.querySelectorAll('button')];
+    buttons.forEach(b => b.classList.toggle('on', b === el));
+    el.parentElement.style.setProperty('--pos', buttons.indexOf(el));
+  }
+  else if (act === 'pet-del') deletePet(el.dataset.id);
+  else if (act === 'avatar-del') { me().picture = ''; save(); render(); }
+  else if (act === 'unlike') {
+    const user = me();
+    user.likes = user.likes.filter(id => id !== el.dataset.id);
+    save(); render();
+  }
+  else if (act === 'logout') { db.session = null; save(); authMode = 'login'; go('auth'); }
+});
+
+render();
+  </script>
+</body>
+</html>

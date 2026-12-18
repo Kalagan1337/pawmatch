@@ -243,3 +243,104 @@ begin
   if not public.is_admin() then raise exception 'forbidden'; end if;
   update public.profiles p set vip = value where p.id = target;
 end $$;
+
+-- VIP за перевод на карту: срок VIP, настройки (номер карты вводит админ) и заявки «я перевёл»
+alter table public.profiles add column vip_until timestamptz;
+grant select (vip_until) on public.profiles to authenticated;
+
+create table public.settings (
+  key text primary key,
+  value text not null default '' check (char_length(value) <= 200)
+);
+alter table public.settings enable row level security;
+create policy settings_read on public.settings for select to authenticated using (true);
+create policy settings_admin_ins on public.settings for insert to authenticated with check (public.is_admin());
+create policy settings_admin_upd on public.settings for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+create table public.vip_requests (
+  id bigint generated always as identity primary key,
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  resolved_at timestamptz
+);
+create unique index vip_requests_one_pending on public.vip_requests (user_id) where status = 'pending';
+alter table public.vip_requests enable row level security;
+create policy vipreq_read on public.vip_requests for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+create policy vipreq_insert on public.vip_requests for insert to authenticated
+  with check (user_id = auth.uid() and status = 'pending' and not public.is_banned(auth.uid()));
+
+-- Админ подтверждает или отклоняет заявку; подтверждение даёт VIP на 30 дней (или продлевает)
+create function public.admin_resolve_vip(request bigint, approve boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid;
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.vip_requests r
+  set status = case when approve then 'approved' else 'rejected' end, resolved_at = now()
+  where r.id = request and r.status = 'pending'
+  returning r.user_id into uid;
+  if uid is not null and approve then
+    update public.profiles p
+    set vip = true, vip_until = greatest(coalesce(p.vip_until, now()), now()) + interval '30 days'
+    where p.id = uid;
+  end if;
+end $$;
+
+create or replace function public.admin_set_vip(target uuid, value boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.profiles p
+  set vip = value, vip_until = case when value then now() + interval '30 days' else null end
+  where p.id = target;
+end $$;
+
+drop function public.admin_list_users();
+create function public.admin_list_users()
+returns table (id uuid, login text, name text, city text, banned boolean, ban_reason text, is_admin boolean, vip boolean, vip_until timestamptz, created_at timestamptz, pets bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  return query
+    select p.id, p.login, p.name, p.city, p.banned, p.ban_reason, p.is_admin, p.vip, p.vip_until, p.created_at,
+           (select count(*) from public.pets t where t.owner = p.id)
+    from public.profiles p
+    order by p.created_at;
+end $$;
+
+-- Два тарифа VIP: на месяц и навсегда. Админ выбирает срок при выдаче
+alter table public.vip_requests add column plan text not null default 'month' check (plan in ('month', 'forever'));
+
+drop function public.admin_resolve_vip(bigint, boolean);
+create function public.admin_resolve_vip(request bigint, approve boolean, forever boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid;
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.vip_requests r
+  set status = case when approve then 'approved' else 'rejected' end, resolved_at = now()
+  where r.id = request and r.status = 'pending'
+  returning r.user_id into uid;
+  if uid is not null and approve then
+    update public.profiles p
+    set vip_until = case
+          when forever or (p.vip and p.vip_until is null) then null
+          else greatest(coalesce(p.vip_until, now()), now()) + interval '30 days'
+        end,
+        vip = true
+    where p.id = uid;
+  end if;
+end $$;
+
+drop function public.admin_set_vip(uuid, boolean);
+create function public.admin_set_vip(target uuid, value boolean, forever boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.profiles p
+  set vip = value, vip_until = case when value and not forever then now() + interval '30 days' else null end
+  where p.id = target;
+end $$;

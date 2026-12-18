@@ -618,6 +618,23 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
 .adm-acts { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 @media (max-width: 520px) { .adm-acts { width: 100%; } .adm-acts .btn { flex: 1; width: auto; } }
 
+/* ---------- VIP: перевод и заявки ---------- */
+.vip-plans { margin: 0 0 18px; }
+.vip-price span { display: block; font-size: 14px; margin-top: 2px; }
+.vip-steps { text-align: left; margin: 0 0 20px; padding: 0 0 0 22px; line-height: 1.6; font-size: 15px; }
+.vip-steps li + li { margin-top: 12px; }
+.vip-cardno { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 10px 10px 10px 16px; border-radius: 14px; background: var(--accent-soft); }
+.vip-cardno b { font-size: 18px; font-weight: 800; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.vip-wait { padding: 16px 18px; border-radius: 16px; background: var(--accent-soft); text-align: left; }
+.vip-wait b { display: block; font-size: 16px; font-weight: 800; }
+.vip-wait p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.vip-card .error { text-align: left; }
+.adm-gap { margin-bottom: 14px; }
+.adm-cardbox { margin: 18px 0 30px; }
+.adm-cardbox .note { margin: -4px 0 6px; font-size: 13px; }
+.icon-btn { position: relative; }
+.icon-btn .badge { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; font-style: normal; }
+
 /* ---------- Фильтры поиска ---------- */
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; margin: 26px auto 0; text-align: left; }
 .filters .field { margin: 0; }
@@ -733,23 +750,57 @@ const LANG_SHORT = { uk: 'UA', en: 'EN' };
 
 /* ---------- Тексты интерфейса: [украинский, английский] ---------- */
 const T = {
-  vipT: ['PawMatch VIP', 'PawMatch VIP'],
-  vipPrice: ['$5 на місяць', '$5 a month'],
+  uah: ['грн', 'UAH'],
+  vipPrice: ['200 грн на місяць або 1000 грн назавжди', '200 UAH a month or 1000 UAH forever'],
+  vipOr: ['або {0} грн назавжди', 'or {0} UAH forever'],
+  planMonth: ['{0} грн на місяць', '{0} UAH a month'],
+  planForever: ['{0} грн назавжди', '{0} UAH forever'],
+  vipActiveForever: ['VIP активний назавжди.', 'VIP is active forever.'],
+  vipStep2F: ['Натисніть кнопку нижче. Адміністратор перевірить переказ і видасть VIP назавжди.', 'Press the button below. The administrator will check the transfer and grant VIP forever.'],
+  vipGiveM: ['VIP на місяць', 'VIP for a month'],
+  vipGiveF: ['VIP назавжди', 'VIP forever'],
+  reqSaysF: ['Повідомляє про переказ {0} грн за VIP назавжди. Перевірте, чи надійшли гроші.', 'Says they transferred {0} UAH for VIP forever. Check that the money arrived.'],
+  till: ['до {0}', 'until {0}'],
+  forever: ['назавжди', 'forever'],
   vipPer: ['на місяць', 'a month'],
+  vipActive: ['VIP уже активний у вашому акаунті.', 'VIP is already active on your account.'],
+  vipActiveTill: ['VIP активний до {0}.', 'VIP is active until {0}.'],
+  vipNoCard: ['Реквізити для переказу ще не додано. Зверніться до адміністратора.', 'Transfer details have not been added yet. Contact the administrator.'],
+  vipStep1: ['Перекажіть {0} грн на картку:', 'Transfer {0} UAH to the card:'],
+  vipStep2: ['Натисніть кнопку нижче. Адміністратор перевірить переказ і видасть VIP на 30 днів.', 'Press the button below. The administrator will check the transfer and grant VIP for 30 days.'],
+  vipPaid: ['Я переказав гроші', 'I have sent the money'],
+  vipHow: ['Переказ ви робите у застосунку свого банку. PawMatch не бачить і не зберігає дані вашої картки.', 'You make the transfer in your bank’s app. PawMatch does not see or store your card details.'],
+  copy: ['Скопіювати', 'Copy'],
+  copied: ['Номер картки скопійовано.', 'Card number copied.'],
+  copyFail: ['Не вдалося скопіювати. Виділіть номер вручну.', 'Could not copy. Select the number by hand.'],
+  paidT: ['Ви вже переказали гроші?', 'Have you already sent the money?'],
+  paidS: ['Натискайте лише після переказу {0} грн. Адміністратор перевірить, чи надійшли гроші.', 'Press only after transferring {0} UAH. The administrator will check that the money arrived.'],
+  paidOk: ['Так, переказав', 'Yes, I sent it'],
+  reqSentT: ['Заявку надіслано', 'Request sent'],
+  reqSentS: ['Адміністратор перевірить переказ і видасть VIP.', 'The administrator will check the transfer and grant VIP.'],
+  reqRejected: ['Попередню заявку відхилено: переказ не знайдено.', 'Your previous request was declined: the transfer was not found.'],
+  reqH: ['Заявки на VIP', 'VIP requests'],
+  reqNone: ['Нових заявок немає.', 'No new requests.'],
+  reqSays: ['Повідомляє про переказ {0} грн за VIP на місяць. Перевірте, чи надійшли гроші.', 'Says they transferred {0} UAH for a month of VIP. Check that the money arrived.'],
+  reqDeny: ['Відхилити', 'Decline'],
+  reqDenied: ['Заявку відхилено.', 'Request declined.'],
+  reqNew: ['Нова заявка на VIP.', 'New VIP request.'],
+  cardH: ['Картка для переказів', 'Card for transfers'],
+  cardL: ['Номер картки', 'Card number'],
+  cardNote: ['Цей номер бачать усі користувачі на сторінці VIP. Порожнє поле вимикає оплату.', 'All users see this number on the VIP page. An empty field turns payment off.'],
+  cardSaved: ['Номер картки збережено.', 'Card number saved.'],
+  cardRemoved: ['Номер картки прибрано.', 'Card number removed.'],
+  eCard: ['Номер картки має містити від 13 до 19 цифр.', 'A card number has 13 to 19 digits.'],
+  vipT: ['PawMatch VIP', 'PawMatch VIP'],
   vipMore: ['Докладніше', 'Details'],
   vipPerk1: ['Значок VIP у вашому профілі.', 'A VIP badge in your profile.'],
   vipPerk2: ['Позначка VIP на анкетах ваших улюбленців.', 'A VIP label on your pets’ profiles.'],
-  vipBuy: ['Оформити через Stripe', 'Subscribe with Stripe'],
-  vipHow: ['Оплата відбувається на сторінці Stripe. PawMatch не бачить і не зберігає дані картки.', 'Payment happens on the Stripe page. PawMatch does not see or store card details.'],
-  vipActive: ['VIP уже активний у вашому акаунті.', 'VIP is already active on your account.'],
-  vipOffT: ['Оплату ще не підключено', 'Payment is not connected yet'],
-  vipOffS: ['Оплата через Stripe ще не працює. Поки що VIP видає адміністратор.', 'Stripe payment does not work yet. For now an administrator grants VIP.'],
-  vipOk: ['Зрозуміло', 'Got it'],
   vipGive: ['Видати VIP', 'Give VIP'],
   vipTake: ['Забрати VIP', 'Remove VIP'],
   vipGiven: ['VIP видано.', 'VIP granted.'],
   vipTaken: ['VIP забрано.', 'VIP removed.'],
   admin: ['Адмін-панель', 'Admin panel'],
+  admUsers: ['Користувачі', 'Users'],
   admAll: ['Усі користувачі · {0}', 'All users · {0}'],
   admBanList: ['Бан-лист · {0}', 'Ban list · {0}'],
   admNoBans: ['Заблокованих користувачів немає.', 'No banned users.'],
@@ -1064,8 +1115,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 // Общие данные (аккаунты, анкеты, лайки, чаты) лежат в базе Supabase.
 // В браузере остаются только личные настройки: тема, язык, звук и фильтры.
-// Ссылка на оплату Stripe (Payment Link). Пока пусто, кнопка оплаты сообщает, что оплата не подключена.
-const STRIPE_LINK = '';
 const SB_URL = 'https://daltfllcimnvfdbshsjy.supabase.co';
 const SB_KEY = 'sb_publishable_QuAMp1cUxnrNAIEO7ss9nw_EaJ8dN9O'; // публичный ключ: доступ ограничен правилами в базе
 const LOGIN_DOMAIN = 'u.pawmatch.invalid'; // Supabase входит по почте, поэтому логин превращается в служебный адрес
@@ -1221,7 +1270,7 @@ function renderTop() {
       <a href="#settings" data-act="go" data-to="settings" class="nav-gear ${on('settings')}" aria-label="${t('settings')}">${I.gear}<span>${t('settings')}</span></a>
     </nav>` : ''}
     <div class="top-right">
-      ${user ? (user.isAdmin && !user.banned ? `<button class="icon-btn ${r === 'admin' ? 'active' : ''}" data-act="go" data-to="admin" aria-label="${t('admin')}">${I.shield}</button>` : '') : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
+      ${user ? (user.isAdmin && !user.banned ? `<button class="icon-btn ${r === 'admin' ? 'active' : ''}" data-act="go" data-to="admin" aria-label="${t('admin')}">${I.shield}${pendingReqs().length ? `<i class="badge">${pendingReqs().length}</i>` : ''}</button>` : '') : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
       <button class="icon-btn theme-btn" data-act="theme" aria-label="${t('themeBtn')}">${dark ? I.sun : I.moon}</button>
     </div>`;
 }
@@ -1243,7 +1292,7 @@ const petRow = r => ({ id: r.id, owner: r.owner, kind: r.kind, sex: r.sex, age: 
 
 async function loadPeople() {
   const [all, mine, pets] = await Promise.all([
-    sb.from('profiles').select('id,login,name,city,vip'),
+    sb.from('profiles').select('id,login,name,city,vip,vip_until'),
     sb.from('profiles').select('picture').eq('id', db.session).maybeSingle(),
     sb.from('pets').select('*').order('created_at'),
   ]);
@@ -1251,7 +1300,7 @@ async function loadPeople() {
   if (error) throw error;
   const old = db.users[db.session];
   const users = {};
-  all.data.forEach(p => { users[p.id] = { id: p.id, provider: 'local', login: p.login, name: p.name, city: p.city, vip: !!p.vip, picture: '', likes: [], seen: [] }; });
+  all.data.forEach(p => { users[p.id] = { id: p.id, provider: 'local', login: p.login, name: p.name, city: p.city, vip: !!p.vip && (!p.vip_until || Date.parse(p.vip_until) > Date.now()), vipUntil: p.vip_until ? Date.parse(p.vip_until) : 0, picture: '', likes: [], seen: [] }; });
   const self = users[db.session];
   if (self) {
     self.picture = (mine.data && mine.data.picture) || '';
@@ -1270,7 +1319,22 @@ async function loadPeople() {
   }
   db.users = users;
   db.pets = pets.data.map(petRow);
+  await loadVip();
 }
+
+// Номер карты для переводов и заявки «я перевёл»: свои у пользователя, все у админа
+async function loadVip() {
+  const [set, req] = await Promise.all([
+    sb.from('settings').select('key,value'),
+    sb.from('vip_requests').select('id,user_id,status,plan,created_at').order('id', { ascending: false }).limit(100),
+  ]);
+  if (set.error || req.error) throw (set.error || req.error);
+  db.settings = {};
+  set.data.forEach(r => (db.settings[r.key] = r.value));
+  db.vipReqs = req.data;
+}
+const pendingReqs = () => (db.vipReqs || []).filter(r => r.status === 'pending');
+const myReq = () => (db.vipReqs || []).find(r => r.user_id === db.session) || null;
 
 async function loadSwipes() {
   const res = await sb.from('swipes').select('pet_id,liked,seen');
@@ -1325,8 +1389,18 @@ async function poll() {
   try {
     const sig = () => myChats().map(c => c.id + ':' + c.messages.length).join('|');
     const before = sig(), unreadBefore = unreadCount();
+    const reqBefore = pendingReqs().length, myBefore = myReq() ? myReq().status : '';
     await loadChats();
     if (db.session !== uid) return;
+    await loadVip();
+    if (db.session !== uid) return;
+    const mine = myReq() ? myReq().status : '';
+    if (mine !== myBefore) { await loadPeople(); if (R.name === 'vip' || R.name === 'profile') render(); renderTop(); }
+    if (me() && me().isAdmin && pendingReqs().length !== reqBefore) {
+      if (pendingReqs().length > reqBefore) { sfx.recv(); toast(t('reqNew')); }
+      if (R.name === 'admin') render();
+      renderTop();
+    }
     if (pollN++ % 8 === 7 || Object.values(db.chats).some(c => !db.users[c.userId] || (c.ownerId && !db.users[c.ownerId]))) await loadPeople();
     if (db.session !== uid) return;
     if (me() && me().banned) { if (!$('.ban')) render(); return; }
@@ -1815,7 +1889,7 @@ function viewProfile(view) {
   view.innerHTML = `<section class="page profile">
     <div class="who rise">
       <div class="avatar">${avatarHtml(user)}</div>
-      <div><h2>${esc(user.name)}${user.vip ? ` <i class="tag vip">VIP</i>` : ''}</h2><p>${sub}</p></div>
+      <div><h2>${esc(user.name)}${user.vip ? ` <i class="tag vip">VIP${user.vipUntil ? ' · ' + t('till', dateText(user.vipUntil)) : ''}</i>` : ''}</h2><p>${sub}</p></div>
       <button class="btn ghost small" data-act="go" data-to="settings">${t('editProfile')}</button>
     </div>
     <div class="stats rise" style="--i:1">
@@ -2127,12 +2201,14 @@ function admUserRow(u, i) {
   return `<div class="adm-user rise" style="--i:${Math.min(i, 12)}">
     <div class="avatar">${esc((u.name[0] || '?').toUpperCase())}</div>
     <div class="adm-body">
-      <b>${esc(u.name)}${u.is_admin ? ` <i class="tag">${t('adminTag')}</i>` : ''}${u.vip ? ` <i class="tag vip">VIP</i>` : ''}${u.banned ? ` <i class="tag red">${t('bannedTag')}</i>` : ''}</b>
+      <b>${esc(u.name)}${u.is_admin ? ` <i class="tag">${t('adminTag')}</i>` : ''}${vipOn(u) ? ` <i class="tag vip">VIP · ${u.vip_until ? t('till', dateText(Date.parse(u.vip_until))) : t('forever')}</i>` : ''}${u.banned ? ` <i class="tag red">${t('bannedTag')}</i>` : ''}</b>
       <small>${t('loginIs', esc(u.login))}${u.city ? ' · ' + esc(u.city) : ''} · ${t('petsCount', u.pets)}</small>
       ${u.banned && u.ban_reason ? `<small class="adm-reason">${t('reasonL')}: ${esc(u.ban_reason)}</small>` : ''}
     </div>
     <div class="adm-acts">
-      <button class="btn ghost small" data-act="adm-vip" data-id="${u.id}" data-on="${u.vip ? '0' : '1'}">${t(u.vip ? 'vipTake' : 'vipGive')}</button>
+      ${vipOn(u)
+        ? `<button class="btn ghost small" data-act="adm-vip" data-id="${u.id}" data-on="0">${t('vipTake')}</button>`
+        : `<button class="btn ghost small" data-act="adm-vip" data-id="${u.id}" data-on="1" data-plan="month">${t('vipGiveM')}</button><button class="btn ghost small" data-act="adm-vip" data-id="${u.id}" data-on="1" data-plan="forever">${t('vipGiveF')}</button>`}
       ${u.id === me().id || u.is_admin ? '' : u.banned
         ? `<button class="btn ghost small" data-act="adm-unban" data-id="${u.id}">${t('unban')}</button>`
         : `<button class="btn danger small" data-act="adm-ban" data-id="${u.id}">${t('ban')}</button>`}
@@ -2162,6 +2238,8 @@ function renderAdmUsers() {
 function viewAdmin(view) {
   view.innerHTML = `<section class="page admin">
     <div class="page-head"><h1 class="title">${t('admin')}</h1></div>
+    ${admVipHtml()}
+    <h2 class="h2">${t('admUsers')}</h2>
     <input class="input adm-search" id="adm-search" type="search" autocomplete="off" placeholder="${t('admSearch')}" aria-label="${t('admSearch')}" value="${esc(adm.q)}">
     <div class="adm-tabs">
       <button class="btn ghost adm-toggle" data-act="adm-toggle" data-list="all"></button>
@@ -2181,6 +2259,7 @@ function viewAdmin(view) {
   </section>`;
   renderAdmUsers();
   $('#adm-search').addEventListener('input', e => { adm.q = e.target.value; renderAdmUsers(); });
+  $('#card-form').addEventListener('submit', e => { e.preventDefault(); adminSaveCard(e.target); });
 }
 
 // Окно с полем для причины блокировки; возвращает текст причины или null
@@ -2209,36 +2288,108 @@ function askReason(name) {
   });
 }
 
-// Страница с единственным предложением VIP
+// Два тарифа: на месяц и навсегда
+const PLANS = { month: '200', forever: '1000' };
+let vipPlan = 'month';
+const vipOn = u => !!u.vip && (!u.vip_until || Date.parse(u.vip_until) > Date.now());
+const dateText = ms => new Date(ms).toLocaleDateString(db.lang === 'uk' ? 'uk-UA' : 'en-GB');
+const cardText = v => String(v || '').replace(/\D/g, '').replace(/(.{4})/g, '$1 ').trim();
+
+// Страница с единственным предложением VIP: перевод на карту и заявка админу
 function viewVip(view) {
   const user = me();
+  const card = cardText(db.settings && db.settings.vip_card);
+  const req = myReq();
+  let action;
+  const price = PLANS[vipPlan];
+  if (user.vip) action = `<p class="note">${user.vipUntil ? t('vipActiveTill', dateText(user.vipUntil)) : t('vipActiveForever')}</p>`;
+  else if (req && req.status === 'pending') action = `<div class="vip-wait"><b>${t('reqSentT')}</b><p>${t('reqSentS')}</p></div>`;
+  else if (!card) action = `<p class="note">${t('vipNoCard')}</p>`;
+  else action = `
+      <div class="seg vip-plans" style="--n:2;--pos:${vipPlan === 'forever' ? 1 : 0}">
+        <i class="seg-pill"></i>
+        <button type="button" class="${vipPlan === 'month' ? 'on' : ''}" data-act="vip-plan" data-plan="month">${t('planMonth', PLANS.month)}</button>
+        <button type="button" class="${vipPlan === 'forever' ? 'on' : ''}" data-act="vip-plan" data-plan="forever">${t('planForever', PLANS.forever)}</button>
+      </div>
+      <ol class="vip-steps">
+        <li>${t('vipStep1', price)}<span class="vip-cardno"><b id="vip-card">${esc(card)}</b><button type="button" class="btn ghost small" data-act="vip-copy">${t('copy')}</button></span></li>
+        <li>${t(vipPlan === 'forever' ? 'vipStep2F' : 'vipStep2')}</li>
+      </ol>
+      ${req && req.status === 'rejected' ? `<p class="error">${t('reqRejected')}</p>` : ''}
+      <button class="btn wide" data-act="vip-paid">${t('vipPaid')}</button>
+      <p class="note vip-note">${t('vipHow')}</p>`;
   view.innerHTML = `<section class="page vip-page">
     <div class="vip-card rise">
       <div class="vip-ico big">${I.crown}</div>
       <h1 class="title">${t('vipT')}</h1>
-      <p class="vip-price"><b>$5</b> ${t('vipPer')}</p>
+      <p class="vip-price"><b>${PLANS.month} ${t('uah')}</b> ${t('vipPer')} <span>${t('vipOr', PLANS.forever)}</span></p>
       <ul class="vip-list">
         <li>${t('vipPerk1')}</li>
         <li>${t('vipPerk2')}</li>
       </ul>
-      ${user.vip
-        ? `<p class="note">${t('vipActive')}</p>`
-        : `<button class="btn wide" data-act="vip-buy">${t('vipBuy')}</button><p class="note vip-note">${t('vipHow')}</p>`}
+      ${action}
     </div>
   </section>`;
 }
 
-// Оплата идёт на странице Stripe: сайт не видит и не хранит данные карты
-async function buyVip() {
-  if (!STRIPE_LINK) {
-    await modal({ title: t('vipOffT'), html: t('vipOffS'), ok: t('vipOk') });
-    return;
-  }
-  window.open(STRIPE_LINK + (STRIPE_LINK.includes('?') ? '&' : '?') + 'client_reference_id=' + encodeURIComponent(me().id), '_blank', 'noopener');
+// Пользователь сообщает, что перевёл деньги: админ увидит заявку в своей панели
+async function vipPaid() {
+  const plan = vipPlan;
+  const ok = await modal({ title: t('paidT'), html: t('paidS', PLANS[plan]), ok: t('paidOk') });
+  if (!ok) return;
+  if (!await remote(sb.from('vip_requests').insert({ user_id: me().id, plan }))) return;
+  try { await loadVip(); } catch (e) { console.error(e); }
+  sfx.ok();
+  render();
 }
 
-async function adminVip(id, value) {
-  if (!await remote(sb.rpc('admin_set_vip', { target: id, value }))) return;
+async function adminResolve(id, approve, forever) {
+  if (!await remote(sb.rpc('admin_resolve_vip', { request: Number(id), approve, forever: !!forever }))) return;
+  try { await loadPeople(); } catch (e) { console.error(e); }
+  sfx.ok();
+  toast(t(approve ? 'vipGiven' : 'reqDenied'));
+  render();
+}
+
+async function adminSaveCard(form) {
+  const digits = String(new FormData(form).get('card') || '').replace(/\D/g, '');
+  if (digits && (digits.length < 13 || digits.length > 19)) return showError('#card-error', t('eCard'));
+  if (!await remote(sb.from('settings').upsert({ key: 'vip_card', value: digits }))) return;
+  db.settings.vip_card = digits;
+  sfx.ok();
+  toast(t(digits ? 'cardSaved' : 'cardRemoved'));
+  render();
+}
+
+// Блоки админ-панели: заявки на VIP и карта для переводов
+function admVipHtml() {
+  const reqs = pendingReqs();
+  const users = db.adminUsers || [];
+  const rows = reqs.map(r => {
+    const u = users.find(x => x.id === r.user_id) || { name: '?', login: '?' };
+    return `<div class="adm-user">
+      <div class="avatar">${esc((u.name[0] || '?').toUpperCase())}</div>
+      <div class="adm-body"><b>${esc(u.name)}</b><small>${t('loginIs', esc(u.login))} · ${dateText(Date.parse(r.created_at))}, ${timeText(Date.parse(r.created_at))}</small><small>${t(r.plan === 'forever' ? 'reqSaysF' : 'reqSays', PLANS[r.plan] || PLANS.month)}</small></div>
+      <div class="adm-acts">
+        <button class="btn ${r.plan === 'forever' ? 'ghost' : ''} small" data-act="adm-req" data-id="${r.id}" data-ok="1" data-plan="month">${t('vipGiveM')}</button>
+        <button class="btn ${r.plan === 'forever' ? '' : 'ghost'} small" data-act="adm-req" data-id="${r.id}" data-ok="1" data-plan="forever">${t('vipGiveF')}</button>
+        <button class="btn ghost small" data-act="adm-req" data-id="${r.id}" data-ok="0">${t('reqDeny')}</button>
+      </div>
+    </div>`;
+  }).join('');
+  return `<h2 class="h2">${t('reqH')} · ${reqs.length}</h2>
+    ${reqs.length ? rows : `<p class="note adm-gap">${t('reqNone')}</p>`}
+    <form class="box adm-cardbox" id="card-form" novalidate>
+      <h2>${t('cardH')}</h2>
+      <label class="field"><span>${t('cardL')}</span><input class="input" name="card" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="0000 0000 0000 0000" value="${esc(cardText(db.settings && db.settings.vip_card))}"></label>
+      <p class="note">${t('cardNote')}</p>
+      <p class="error" id="card-error"></p>
+      <button class="btn small" type="submit">${t('save')}</button>
+    </form>`;
+}
+
+async function adminVip(id, value, forever) {
+  if (!await remote(sb.rpc('admin_set_vip', { target: id, value, forever: !!forever }))) return;
   try { await loadPeople(); } catch (e) { console.error(e); }
   sfx.ok();
   toast(t(value ? 'vipGiven' : 'vipTaken'));
@@ -2314,8 +2465,11 @@ document.addEventListener('click', e => {
   else if (act === 'pet-del') deletePet(el.dataset.id);
   else if (act === 'adm-pet-del') adminDeletePet(el.dataset.id);
   else if (act === 'adm-toggle') { adm.open = adm.open === el.dataset.list ? '' : el.dataset.list; renderAdmUsers(); }
-  else if (act === 'adm-vip') adminVip(el.dataset.id, el.dataset.on === '1');
-  else if (act === 'vip-buy') buyVip();
+  else if (act === 'adm-vip') adminVip(el.dataset.id, el.dataset.on === '1', el.dataset.plan === 'forever');
+  else if (act === 'vip-plan') { vipPlan = el.dataset.plan; render(); }
+  else if (act === 'vip-paid') vipPaid();
+  else if (act === 'adm-req') adminResolve(el.dataset.id, el.dataset.ok === '1', el.dataset.plan === 'forever');
+  else if (act === 'vip-copy') { const txt = $('#vip-card').textContent.replace(/\s/g, ''); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(t('copied')), () => toast(t('copyFail'))); }
   else if (act === 'adm-ban') adminBan(el.dataset.id, true);
   else if (act === 'adm-unban') adminBan(el.dataset.id, false);
   else if (act === 'chat-open') { const pet = petById(el.dataset.id); if (pet) go('chat/' + ensureChat(pet).id); }

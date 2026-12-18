@@ -651,10 +651,6 @@ select.input {
 /* PawMatch — знакомства для котов и собак.
    Аккаунты, анкеты, лайки и настройки хранятся в localStorage браузера. */
 
-// Чтобы включить настоящий вход через Google, вставьте сюда Client ID
-// из Google Cloud Console (APIs & Services → Credentials → OAuth client ID, тип Web).
-const GOOGLE_CLIENT_ID = '';
-
 const KEY = 'pawmatch';
 const LANGS = ['uk', 'en'];
 const LANG_NAME = { uk: 'Українська', en: 'English' };
@@ -699,8 +695,6 @@ const T = {
   passPh: ['Ваш пароль', 'Your password'],
   btnLogin: ['Увійти', 'Sign in'],
   btnReg: ['Створити акаунт', 'Create account'],
-  or: ['або', 'or'],
-  google: ['Увійти через Google', 'Sign in with Google'],
   eEmpty: ['Введіть логін і пароль.', 'Enter your username and password.'],
   eName: ['Введіть ім’я.', 'Enter your name.'],
   eLogin: ['Логін: від 3 символів, латинські літери, цифри, крапка, дефіс.', 'Username: 3 or more characters, Latin letters, digits, dot, hyphen.'],
@@ -708,12 +702,7 @@ const T = {
   eTaken: ['Цей логін уже зайнятий.', 'This username is taken.'],
   eWrong: ['Неправильний логін або пароль.', 'Wrong username or password.'],
   welcome: ['Акаунт створено. Ласкаво просимо, {0}!', 'Account created. Welcome, {0}!'],
-  gTitle: ['Вхід через Google працює в демо-режимі', 'Google sign-in is in demo mode'],
-  gText: ['Справжній вхід через Google ще не підключено. Поки можна увійти під демо-акаунтом.', 'Real Google sign-in is not connected yet. For now you can use a demo account.'],
-  gOk: ['Увійти в демо', 'Use demo'],
   cancel: ['Скасувати', 'Cancel'],
-  demoUser: ['Демо-користувач', 'Demo user'],
-  demoMail: ['демо-акаунт Google', 'Google demo account'],
   navPets: ['Мої анкети', 'My pets'],
   navSearch: ['Пошук', 'Search'],
   navProfile: ['Профіль', 'Profile'],
@@ -940,7 +929,6 @@ const I = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17"/></svg>',
-  google: '<svg viewBox="0 0 24 24"><path fill="#4285F4" d="M22.500 12.200c0-.800-.100-1.500-.200-2.200H12v4.200h5.900a5 5 0 0 1-2.200 3.300v2.700h3.500c2.100-1.900 3.300-4.700 3.300-8z"/><path fill="#34A853" d="M12 23c3 0 5.500-1 7.300-2.700l-3.500-2.700c-1 .700-2.300 1.100-3.800 1.100-2.900 0-5.300-1.900-6.200-4.600H2.200v2.800A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.800 14.100a6.600 6.600 0 0 1 0-4.200V7.100H2.200a11 11 0 0 0 0 9.800l3.600-2.800z"/><path fill="#EA4335" d="M12 5.400c1.600 0 3.100.600 4.200 1.600l3.100-3.100A11 11 0 0 0 2.200 7.100l3.600 2.800C6.700 7.300 9.100 5.400 12 5.400z"/></svg>',
 };
 
 /* ---------- Хранилище ---------- */
@@ -1136,12 +1124,9 @@ function viewAuth(view) {
         <p class="error" id="auth-error"></p>
         <button class="btn wide" type="submit">${t(reg ? 'btnReg' : 'btnLogin')}</button>
       </form>
-      <div class="or">${t('or')}</div>
-      <div id="gsi-slot"><button class="btn ghost wide" type="button" data-act="google">${I.google}${t('google')}</button></div>
     </div>
   </section>`;
   $('#auth-form').addEventListener('submit', onAuthSubmit);
-  setupGoogle();
 }
 
 function showError(sel, text) {
@@ -1177,41 +1162,6 @@ async function onAuthSubmit(e) {
     if (!found || found.hash !== await hashPass(found.salt, pass)) return err('eWrong');
     signIn(found);
   }
-}
-
-function googleUser({ sub, name, email, picture }) {
-  let user = Object.values(db.users).find(u => u.provider === 'google' && u.sub === sub);
-  if (!user) {
-    user = { id: uid(), provider: 'google', sub, name, email, picture: picture || '', city: '', likes: [], seen: [] };
-    db.users[user.id] = user;
-  }
-  signIn(user);
-}
-
-function setupGoogle() {
-  if (!GOOGLE_CLIENT_ID) return;
-  const init = () => {
-    if (!$('#gsi-slot')) return;
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      callback: res => {
-        const part = res.credential.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        googleUser(JSON.parse(decodeURIComponent(escape(atob(part)))));
-      },
-    });
-    $('#gsi-slot').innerHTML = '';
-    google.accounts.id.renderButton($('#gsi-slot'), { theme: 'outline', size: 'large', shape: 'pill', text: 'signin_with', locale: db.lang, width: 320 });
-  };
-  if (window.google && google.accounts) return init();
-  const s = document.createElement('script');
-  s.src = 'https://accounts.google.com/gsi/client';
-  s.onload = init;
-  document.head.append(s);
-}
-
-async function googleDemo() {
-  const ok = await modal({ title: t('gTitle'), html: t('gText'), ok: t('gOk') });
-  if (ok) googleUser({ sub: 'demo', name: t('demoUser'), email: t('demoMail') });
 }
 
 /* ---------- Главная ---------- */
@@ -1856,7 +1806,6 @@ document.addEventListener('click', e => {
   else if (act === 'theme') applySetting('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   else if (act === 'set') applySetting(el.dataset.k, el.dataset.v);
   else if (act === 'auth-mode') { authMode = el.dataset.mode; render(); }
-  else if (act === 'google') googleDemo();
   else if (act === 'filter') { db.filter = el.dataset.kind; save(); go('deck'); }
   else if (act === 'like') decide(true);
   else if (act === 'nope') decide(false);

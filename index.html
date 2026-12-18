@@ -1312,7 +1312,7 @@ function viewHome(view) {
 function viewSearch(view) {
   const valid = field => allPets().some(p => keyOf(p[field]) === db['f' + field[0].toUpperCase() + field.slice(1)]);
   if (db.fCity && !valid('city')) db.fCity = '';
-  if (db.fBreed && !valid('breed')) db.fBreed = '';
+  if (db.fBreed && !valid('breed') && !EXTRA_BREEDS.includes(db.fBreed)) db.fBreed = '';
   const cats = SEED.filter(p => p.kind === 'cat'), dogs = SEED.filter(p => p.kind === 'dog');
   const left = kind => { const n = deckFor(kind).length; return n ? t('left', n) : t('noneLeft'); };
   view.innerHTML = `<section class="page choose">
@@ -1346,8 +1346,18 @@ let busy = false;
 
 // Ключ для фильтра: украинское название у тестовых анкет, введённый текст у своих
 const keyOf = v => (Array.isArray(v) ? v[0] : String(v || '').trim());
+// Породы, которых нет у тестовых анкет, но которые можно выбрать в своей анкете и в фильтре
+const EXTRA_BREEDS = ['Secret'];
+function breedList() {
+  const seen = new Map();
+  EXTRA_BREEDS.forEach(b => seen.set(b, b));
+  allPets().forEach(p => { if (p.breed) seen.set(keyOf(p.breed), L(p.breed)); });
+  const rest = [...seen.values()].filter(b => !EXTRA_BREEDS.includes(b)).sort((a, b) => a.localeCompare(b, db.lang));
+  return [...EXTRA_BREEDS, ...rest];
+}
 function filterOptions(field, current, allLabel) {
   const seen = new Map();
+  if (field === 'breed') EXTRA_BREEDS.forEach(b => seen.set(b, b));
   allPets().filter(p => p.owner !== me().id && p[field]).forEach(p => seen.set(keyOf(p[field]), L(p[field])));
   const list = [...seen].sort((a, b) => a[1].localeCompare(b[1], db.lang));
   return `<option value="">${allLabel}</option>` + list.map(([k, label]) => `<option value="${esc(k)}" ${k === current ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -1565,7 +1575,7 @@ function viewPetForm(view, id) {
         <label class="field"><span>${t('ageL')}</span><input class="input" name="age" type="number" min="0" max="30" placeholder="${t('agePh')}" value="${esc(pet?.age)}"></label>
       </div>
       <div class="row2">
-        <label class="field"><span>${t('breedL')}</span><input class="input" name="breed" maxlength="40" placeholder="${t('breedPh')}" value="${esc(pet?.breed)}"></label>
+        <label class="field"><span>${t('breedL')}</span><input class="input" name="breed" maxlength="40" list="breed-list" autocomplete="off" placeholder="${t('breedPh')}" value="${esc(pet?.breed)}"><datalist id="breed-list">${breedList().map(b => `<option value="${esc(b)}"></option>`).join('')}</datalist></label>
         <label class="field"><span>${t('cityL')}</span><input class="input" name="city" maxlength="40" placeholder="${t('cityPh')}" value="${esc(pet ? pet.city : me().city)}"></label>
       </div>
       <div class="field"><span>${t('sexL')}</span>

@@ -544,6 +544,17 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
   .nav .badge { position: static; margin: 0; }
 }
 
+/* ---------- Кнопка «показать пароль» ---------- */
+.pass-wrap { position: relative; }
+.pass-wrap .input { padding-right: 52px; }
+.eye {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--muted); transition: background .2s, color .2s;
+}
+.eye:hover { background: var(--accent-soft); color: var(--text); }
+.eye svg { width: 20px; height: 20px; }
+
 /* ---------- Фильтры поиска ---------- */
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; margin: 26px auto 0; text-align: left; }
 .filters .field { margin: 0; }
@@ -706,7 +717,9 @@ const T = {
   ePass: ['Пароль має бути не коротший за 6 символів.', 'The password must be at least 6 characters.'],
   eTaken: ['Цей логін уже зайнятий.', 'This username is taken.'],
   eWrong: ['Неправильний логін або пароль.', 'Wrong username or password.'],
-  welcome: ['Акаунт створено. Ласкаво просимо, {0}!', 'Account created. Welcome, {0}!'],
+  welcome: ['Акаунт створено. Ваш логін: {0}', 'Account created. Your username: {0}'],
+  showPass: ['Показати пароль', 'Show password'],
+  hidePass: ['Сховати пароль', 'Hide password'],
   cancel: ['Скасувати', 'Cancel'],
   navPets: ['Мої анкети', 'My pets'],
   navSearch: ['Пошук', 'Search'],
@@ -932,6 +945,8 @@ const I = {
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a7.500 7.500 0 0 1-11 6.600L4 20l1.400-4.300A7.500 7.500 0 1 1 20 12z"/></svg>',
   send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-7-6 15-2.500-6z"/><path d="M11.500 14L20 5"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17"/></svg>',
 };
@@ -1221,7 +1236,7 @@ function viewAuth(view) {
       <form class="auth-form" id="auth-form" novalidate>
         ${reg ? `<label class="field"><span>${t('name')}</span><input class="input" name="name" autocomplete="name" placeholder="${t('namePh')}" maxlength="40"></label>` : ''}
         <label class="field"><span>${t('login')}</span><input class="input" name="login" autocomplete="username" placeholder="${t('loginPh')}" maxlength="30"></label>
-        <label class="field"><span>${t('pass')}</span><input class="input" type="password" name="pass" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${t(reg ? 'passPhNew' : 'passPh')}"></label>
+        <div class="field"><span>${t('pass')}</span><div class="pass-wrap"><input class="input" type="password" name="pass" aria-label="${t('pass')}" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${t(reg ? 'passPhNew' : 'passPh')}"><button type="button" class="eye" data-act="eye" aria-label="${t('showPass')}">${I.eye}</button></div></div>
         <p class="error" id="auth-error"></p>
         <button class="btn wide" type="submit">${t(reg ? 'btnReg' : 'btnLogin')}</button>
       </form>
@@ -1272,7 +1287,7 @@ async function onAuthSubmit(e) {
     if (!me()) { clearData(); return err('netErrAuth'); }
     sfx.ok();
     go('home');
-    if (reg) toast(t('welcome', name));
+    if (reg) toast(t('welcome', esc(login)));
   } catch (e2) {
     console.error(e2);
     clearData();
@@ -1967,6 +1982,14 @@ document.addEventListener('click', e => {
   else if (act === 'theme') applySetting('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   else if (act === 'set') applySetting(el.dataset.k, el.dataset.v);
   else if (act === 'auth-mode') { authMode = el.dataset.mode; render(); }
+  else if (act === 'eye') {
+    const input = el.parentElement.querySelector('input');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    el.innerHTML = show ? I.eyeOff : I.eye;
+    el.setAttribute('aria-label', t(show ? 'hidePass' : 'showPass'));
+    input.focus();
+  }
   else if (act === 'filter') { db.filter = el.dataset.kind; save(); go('deck'); }
   else if (act === 'like') decide(true);
   else if (act === 'nope') decide(false);

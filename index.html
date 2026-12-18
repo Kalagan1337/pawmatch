@@ -647,6 +647,7 @@ select.input {
   <header class="top" id="top"></header>
   <main id="view"></main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
 /* PawMatch — знакомства для котов и собак.
    Аккаунты, анкеты, лайки и настройки хранятся в localStorage браузера. */
@@ -658,6 +659,10 @@ const LANG_SHORT = { uk: 'UA', en: 'EN' };
 
 /* ---------- Тексты интерфейса: [украинский, английский] ---------- */
 const T = {
+  netErr: ['Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз.', 'Could not save. Check your connection and try again.'],
+  netErrAuth: ['Не вдалося з’єднатися із сервером. Спробуйте ще раз.', 'Could not reach the server. Try again.'],
+  loading: ['Завантаження…', 'Loading…'],
+  offline: ['Немає з’єднання із сервером. Перевірте інтернет і оновіть сторінку.', 'No connection to the server. Check your internet and reload the page.'],
   allCities: ['Усі міста', 'All cities'],
   allBreeds: ['Усі породи', 'All breeds'],
   navChats: ['Чати', 'Chats'],
@@ -935,8 +940,19 @@ const I = {
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Общие данные (аккаунты, анкеты, лайки, чаты) лежат в базе Supabase.
+// В браузере остаются только личные настройки: тема, язык, звук и фильтры.
+const SB_URL = 'https://daltfllcimnvfdbshsjy.supabase.co';
+const SB_KEY = 'sb_publishable_QuAMp1cUxnrNAIEO7ss9nw_EaJ8dN9O'; // публичный ключ: доступ ограничен правилами в базе
+const LOGIN_DOMAIN = 'u.pawmatch.invalid'; // Supabase входит по почте, поэтому логин превращается в служебный адрес
+const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
+const PREFS = ['theme', 'lang', 'sound', 'filter', 'fCity', 'fBreed'];
+
 let db = { users: {}, pets: [], session: null, theme: null, lang: null, sound: true, filter: 'all', fCity: '', fBreed: '', chats: {} };
-try { Object.assign(db, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* хранилище недоступно или повреждено: работаем в памяти */ }
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY)) || {};
+  PREFS.forEach(k => { if (k in saved) db[k] = saved[k]; });
+} catch (e) { /* хранилище недоступно: настройки живут до закрытия страницы */ }
 if (!LANGS.includes(db.lang)) {
   const nav = (navigator.language || 'uk').slice(0, 2);
   db.lang = nav === 'en' ? 'en' : 'uk';
@@ -948,14 +964,26 @@ const t = (k, a) => T[k][li()].replace('{0}', a ?? '');
 const L = v => (Array.isArray(v) ? v[li()] : v);
 
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
-  catch (e) {
-    if (e && e.name === 'QuotaExceededError') { toast(t('noSpace')); return false; }
-    return true; // хранилище выключено (например, в предпросмотре): данные живут до закрытия страницы
+  try {
+    const out = {};
+    PREFS.forEach(k => (out[k] = db[k]));
+    localStorage.setItem(KEY, JSON.stringify(out));
+  } catch (e) { /* не страшно */ }
+  return true;
+}
+// Отправляет изменение в базу. При ошибке показывает уведомление и возвращает null
+async function remote(query) {
+  try {
+    const res = await query;
+    if (res.error) throw res.error;
+    return res;
+  } catch (e) {
+    console.error(e);
+    toast(t('netErr'));
+    return null;
   }
 }
 const me = () => db.users[db.session] || null;
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const allPets = () => [...SEED, ...db.pets];
 const petById = id => allPets().find(p => p.id === id);
 
@@ -1083,25 +1111,98 @@ function render() {
   views[R.name]($('#view'), R.arg);
 }
 
-/* ---------- Пароли ---------- */
-async function hashPass(salt, pass) {
-  const text = salt + ':' + pass;
-  try {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  } catch (e) {
-    let h = 5381; // запасной вариант там, где нет crypto.subtle
-    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-    return 'x' + (h >>> 0).toString(16);
+/* ---------- Загрузка данных из базы ---------- */
+const ts = iso => Date.parse(iso);
+const petRow = r => ({ id: r.id, owner: r.owner, kind: r.kind, sex: r.sex, age: r.age, name: r.name, breed: r.breed, city: r.city, about: r.about, photo: r.photo });
+
+async function loadPeople() {
+  const [all, mine, pets] = await Promise.all([
+    sb.from('profiles').select('id,login,name,city'),
+    sb.from('profiles').select('picture').eq('id', db.session).maybeSingle(),
+    sb.from('pets').select('*').order('created_at'),
+  ]);
+  const error = all.error || mine.error || pets.error;
+  if (error) throw error;
+  const old = db.users[db.session];
+  const users = {};
+  all.data.forEach(p => { users[p.id] = { id: p.id, provider: 'local', login: p.login, name: p.name, city: p.city, picture: '', likes: [], seen: [] }; });
+  const self = users[db.session];
+  if (self) {
+    self.picture = (mine.data && mine.data.picture) || '';
+    if (old) { self.likes = old.likes; self.seen = old.seen; }
   }
+  db.users = users;
+  db.pets = pets.data.map(petRow);
 }
 
-function signIn(user) {
-  db.session = user.id;
-  save();
-  sfx.ok();
-  go('home');
+async function loadSwipes() {
+  const res = await sb.from('swipes').select('pet_id,liked,seen');
+  if (res.error) throw res.error;
+  const user = me();
+  if (!user) return;
+  user.likes = res.data.filter(s => s.liked).map(s => s.pet_id);
+  user.seen = res.data.filter(s => s.seen).map(s => s.pet_id);
 }
+
+// Чаты и сообщения перечитываются целиком: их немного, а так не теряется чужой ответ.
+// Объекты чатов обновляются на месте, чтобы открытая переписка не потеряла ссылку на свой чат.
+async function loadChats() {
+  const [chats, msgs, reads] = await Promise.all([
+    sb.from('chats').select('*'),
+    sb.from('messages').select('id,chat_id,sender,body,created_at').order('id'),
+    sb.from('chat_reads').select('chat_id,seen_at'),
+  ]);
+  const error = chats.error || msgs.error || reads.error;
+  if (error) throw error;
+  const uid = db.session;
+  const fresh = new Set(chats.data.map(c => c.id));
+  chats.data.forEach(c => {
+    const o = db.chats[c.id] || (db.chats[c.id] = { id: c.id, messages: [], seen: {} });
+    Object.assign(o, { petId: c.pet_id, userId: c.user_id, ownerId: c.owner_id, created: ts(c.created_at) });
+  });
+  Object.keys(db.chats).forEach(id => { if (!fresh.has(id) && !db.chats[id]._creating) delete db.chats[id]; });
+  const byChat = {};
+  msgs.data.forEach(m => (byChat[m.chat_id] = byChat[m.chat_id] || []).push({ id: m.id, from: m.sender, text: m.body, ts: ts(m.created_at) }));
+  fresh.forEach(id => {
+    const o = db.chats[id];
+    o.messages = (byChat[id] || []).concat(o.messages.filter(m => !m.id)); // свои ещё не сохранённые сообщения остаются в конце
+  });
+  reads.data.forEach(r => { const o = db.chats[r.chat_id]; if (o) o.seen[uid] = Math.max(o.seen[uid] || 0, ts(r.seen_at)); });
+}
+
+async function loadAll() {
+  await loadPeople();
+  await Promise.all([loadSwipes(), loadChats()]);
+}
+
+function clearData() {
+  db.users = {}; db.pets = []; db.chats = {}; db.session = null;
+}
+
+// Раз в несколько секунд проверяем новые сообщения, реже — новые анкеты и пользователей
+let pollN = 0, sending = 0, polling = false;
+async function poll() {
+  if (!sb || !me() || polling || sending || document.hidden) return;
+  polling = true;
+  const uid = db.session;
+  try {
+    const sig = () => myChats().map(c => c.id + ':' + c.messages.length).join('|');
+    const before = sig(), unreadBefore = unreadCount();
+    await loadChats();
+    if (db.session !== uid) return;
+    if (pollN++ % 8 === 7 || Object.values(db.chats).some(c => !db.users[c.userId] || (c.ownerId && !db.users[c.ownerId]))) await loadPeople();
+    if (db.session !== uid || sig() === before) return;
+    if (unreadCount() > unreadBefore) sfx.recv();
+    if (R.name === 'chat' && db.chats[R.arg]) refreshChatView(db.chats[R.arg]);
+    else if (R.name === 'chats') render();
+    renderTop();
+  } catch (e) {
+    console.error(e);
+  } finally {
+    polling = false;
+  }
+}
+setInterval(poll, 4000);
 
 /* ---------- Вход и регистрация ---------- */
 let authMode = 'login';
@@ -1140,27 +1241,44 @@ function showError(sel, text) {
 
 async function onAuthSubmit(e) {
   e.preventDefault();
-  const f = new FormData(e.target);
+  const form = e.target;
+  const f = new FormData(form);
   const login = String(f.get('login') || '').trim().toLowerCase();
   const pass = String(f.get('pass') || '');
+  const name = String(f.get('name') || '').trim();
+  const reg = authMode === 'register';
   const err = k => showError('#auth-error', t(k));
   if (!login || !pass) return err('eEmpty');
-  const found = Object.values(db.users).find(u => u.login === login && u.provider === 'local');
-
-  if (authMode === 'register') {
-    const name = String(f.get('name') || '').trim();
+  if (reg) {
     if (!name) return err('eName');
     if (!/^[a-z0-9_.-]{3,30}$/.test(login)) return err('eLogin');
     if (pass.length < 6) return err('ePass');
-    if (found) return err('eTaken');
-    const salt = uid();
-    const user = { id: uid(), provider: 'local', login, name, city: '', picture: '', salt, hash: await hashPass(salt, pass), likes: [], seen: [] };
-    db.users[user.id] = user;
-    signIn(user);
-    toast(t('welcome', name));
-  } else {
-    if (!found || found.hash !== await hashPass(found.salt, pass)) return err('eWrong');
-    signIn(found);
+  }
+  const btn = form.querySelector('[type="submit"]');
+  btn.disabled = true;
+  const email = login + '@' + LOGIN_DOMAIN;
+  try {
+    const res = reg
+      ? await sb.auth.signUp({ email, password: pass, options: { data: { name } } })
+      : await sb.auth.signInWithPassword({ email, password: pass });
+    if (res.error) {
+      const msg = (res.error.code || '') + ' ' + (res.error.message || '');
+      if (reg) return err(/already|exists|duplicate/i.test(msg) ? 'eTaken' : /password/i.test(msg) ? 'ePass' : 'netErrAuth');
+      return err(/invalid|credentials/i.test(msg) ? 'eWrong' : 'netErrAuth');
+    }
+    if (!res.data.session) return err('netErrAuth');
+    db.session = res.data.user.id;
+    await loadAll();
+    if (!me()) { clearData(); return err('netErrAuth'); }
+    sfx.ok();
+    go('home');
+    if (reg) toast(t('welcome', name));
+  } catch (e2) {
+    console.error(e2);
+    clearData();
+    if ($('#auth-error')) err('netErrAuth');
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -1298,7 +1416,7 @@ function decide(like, dy = 0) {
   user.seen.push(pet.id);
   if (like && !user.likes.includes(pet.id)) user.likes.push(pet.id);
   if (like) ensureChat(pet);
-  save();
+  remote(sb.from('swipes').upsert({ user_id: user.id, pet_id: pet.id, liked: user.likes.includes(pet.id), seen: true }));
   like ? sfx.like() : sfx.nope();
 
   const top = stack.querySelector('.card[data-pos="0"]');
@@ -1467,7 +1585,7 @@ function viewPetForm(view, id) {
   drop.addEventListener('dragleave', () => drop.classList.remove('over'));
   drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); setPhoto(e.dataTransfer.files[0]); });
 
-  $('#pet-form').addEventListener('submit', e => {
+  $('#pet-form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const seg = n => $(`.seg[data-name="${n}"] .on`).dataset.val;
@@ -1479,10 +1597,15 @@ function viewPetForm(view, id) {
     };
     const err = !data.photo ? 'ePhoto' : !data.name ? 'ePetName' : !data.city ? 'eCity' : !data.about ? 'eAbout' : '';
     if (err) return showError('#pet-error', t(err));
-    const before = JSON.stringify(db.pets);
+    const btn = e.target.querySelector('[type="submit"]');
+    btn.disabled = true;
+    const res = pet
+      ? await remote(sb.from('pets').update(data).eq('id', pet.id).select().single())
+      : await remote(sb.from('pets').insert({ ...data, owner: me().id }).select().single());
+    btn.disabled = false;
+    if (!res) return;
     if (pet) Object.assign(pet, data);
-    else db.pets.push({ id: 'p' + uid(), owner: me().id, ...data });
-    if (!save()) { db.pets = JSON.parse(before); return; }
+    else db.pets.push(petRow(res.data));
     sfx.ok();
     toast(t(pet ? 'saved' : 'added'));
     go('pets');
@@ -1519,10 +1642,13 @@ async function deletePet(id) {
   if (!pet) return;
   const ok = await modal({ title: t('delT', esc(pet.name)), html: t('delS'), ok: t('del'), danger: true });
   if (!ok) return;
+  if (!await remote(sb.from('pets').delete().eq('id', id))) return;
+  remote(sb.from('chats').delete().eq('pet_id', id));
   db.pets = db.pets.filter(p => p.id !== id);
   Object.keys(db.chats).forEach(k => { if (db.chats[k].petId === id) delete db.chats[k]; });
-  Object.values(db.users).forEach(u => { u.likes = u.likes.filter(x => x !== id); u.seen = u.seen.filter(x => x !== id); });
-  save();
+  const user = me();
+  user.likes = user.likes.filter(x => x !== id);
+  user.seen = user.seen.filter(x => x !== id);
   const el = $(`.pet[data-id="${id}"]`);
   if (el) { el.classList.add('leaving'); setTimeout(render, 330); } else render();
 }
@@ -1596,24 +1722,24 @@ function viewSettings(view) {
   $('#avatar-input').addEventListener('change', e => {
     const file = e.target.files[0];
     if (!file || !file.type.startsWith('image/')) return;
-    shrinkImage(file, 320, true).then(url => {
-      const old = user.picture;
+    shrinkImage(file, 320, true).then(async url => {
+      if (!await remote(sb.from('profiles').update({ picture: url }).eq('id', user.id))) return;
       user.picture = url;
-      if (!save()) { user.picture = old; return; }
       sfx.ok();
       toast(t('avatarOk'));
       render();
-      $('#avatar').classList.add('pop');
+      $('#avatar')?.classList.add('pop');
     }).catch(() => toast(t('badPhoto')));
   });
-  $('#profile-form').addEventListener('submit', e => {
+  $('#profile-form').addEventListener('submit', async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const name = String(f.get('name')).trim();
+    const city = String(f.get('city')).trim();
     if (!name) return showError('#profile-error', t('eName'));
+    if (!await remote(sb.from('profiles').update({ name, city }).eq('id', user.id))) return;
     user.name = name;
-    user.city = String(f.get('city')).trim();
-    save();
+    user.city = city;
     sfx.ok();
     toast(t('profileSaved'));
     render();
@@ -1643,8 +1769,25 @@ const lastTs = c => (lastMsg(c) ? lastMsg(c).ts : c.created);
 
 function ensureChat(pet) {
   const id = chatKey(pet.id, me().id);
-  if (!db.chats[id]) db.chats[id] = { id, petId: pet.id, userId: me().id, ownerId: pet.owner || null, messages: [], seen: {}, created: Date.now() };
+  if (!db.chats[id]) {
+    const c = db.chats[id] = { id, petId: pet.id, userId: me().id, ownerId: pet.owner || null, messages: [], seen: {}, created: Date.now(), _creating: true };
+    c._ready = remote(sb.from('chats').upsert({ id, pet_id: pet.id, user_id: me().id, owner_id: pet.owner || null }, { onConflict: 'id', ignoreDuplicates: true }))
+      .then(res => { c._creating = false; return res; });
+  }
   return db.chats[id];
+}
+
+// Запоминает, что чат прочитан до последнего сообщения
+function markSeen(c) {
+  const m = lastMsg(c);
+  const uid = db.session;
+  if (m && (c.seen[uid] || 0) >= m.ts) return;
+  if (!m && c.seen[uid]) return;
+  const at = Math.max(Date.now(), m ? m.ts : 0);
+  c.seen[uid] = at;
+  Promise.resolve(c._ready)
+    .then(() => sb.from('chat_reads').upsert({ chat_id: c.id, user_id: uid, seen_at: new Date(at).toISOString() }))
+    .then(res => { if (res && res.error) console.error(res.error); });
 }
 const myChats = () => Object.values(db.chats)
   .filter(c => (c.userId === me().id || c.ownerId === me().id) && petById(c.petId))
@@ -1722,8 +1865,7 @@ function viewChat(view, id) {
   const c = db.chats[id];
   const pet = c && petById(c.petId);
   if (!c || !pet || (c.userId !== me().id && c.ownerId !== me().id)) return go('chats');
-  c.seen[me().id] = Date.now();
-  save();
+  markSeen(c);
   renderTop();
   view.innerHTML = `<section class="page chat-page" data-chat="${c.id}">
     <div class="chat-head">
@@ -1761,22 +1903,44 @@ function showMsg(c, m) {
   return true;
 }
 
-function sendMsg(c, raw) {
+// Перерисовывает открытую переписку после того, как из базы пришли новые сообщения
+function refreshChatView(c) {
+  const box = $(`.chat-page[data-chat="${c.id}"] #msgs`);
+  if (!box) return;
+  const typing = !!box.querySelector('.typing');
+  if (c.messages.length) {
+    $('#quick')?.remove();
+    box.innerHTML = c.messages.map(msgHtml).join('') + (typing ? '<div class="msg them typing"><i></i><i></i><i></i></div>' : '');
+    box.scrollTop = box.scrollHeight;
+  }
+  markSeen(c);
+}
+
+async function sendMsg(c, raw, from) {
   const text = String(raw || '').trim();
-  if (!text) return;
-  const m = { from: me().id, text, ts: Date.now() };
+  if (!c || !text) return;
+  const auto = from === 'auto';
+  const m = { from: auto ? 'auto' : me().id, text, ts: Date.now() };
   c.messages.push(m);
-  c.seen[me().id] = m.ts;
-  save();
-  sfx.send();
-  showMsg(c, m);
-  if (!c.ownerId) autoReply(c);
+  if (!auto) sfx.send();
+  const shown = showMsg(c, m);
+  if (shown || !auto) c.seen[db.session] = Math.max(c.seen[db.session] || 0, m.ts);
+  if (!auto && !c.ownerId) autoReply(c);
+  sending++;
+  try {
+    await c._ready;
+    const res = await remote(sb.from('messages').insert({ chat_id: c.id, sender: m.from, body: text }).select('id,created_at').single());
+    if (res) { m.id = res.data.id; m.ts = ts(res.data.created_at); }
+    if (shown || !auto) { c.seen[db.session] = 0; markSeen(c); }
+  } finally {
+    sending--;
+  }
 }
 
 // У тестовых анкет нет настоящего владельца: отвечает заготовленный сценарий
 function autoReply(c) {
-  const userId = me().id;
-  const box = $('#msgs');
+  const userId = db.session;
+  const box = $(`.chat-page[data-chat="${c.id}"] #msgs`);
   if (box && !box.querySelector('.typing')) {
     box.insertAdjacentHTML('beforeend', '<div class="msg them typing"><i></i><i></i><i></i></div>');
     box.scrollTop = box.scrollHeight;
@@ -1785,10 +1949,7 @@ function autoReply(c) {
   c._timer = setTimeout(() => {
     if (!db.chats[c.id] || db.session !== userId) return;
     const n = c.messages.filter(x => x.from === 'auto').length;
-    const m = { from: 'auto', text: t('auto' + Math.min(n + 1, 4), L(petById(c.petId).name)), ts: Date.now() };
-    c.messages.push(m);
-    if (showMsg(c, m)) c.seen[userId] = m.ts;
-    save();
+    sendMsg(c, t('auto' + Math.min(n + 1, 4), L(petById(c.petId).name)), 'auto');
     sfx.recv();
     renderTop();
   }, 1500);
@@ -1812,8 +1973,10 @@ document.addEventListener('click', e => {
   else if (act === 'reset-seen') {
     const user = me();
     const scope = el.dataset.scope || 'all';
-    user.seen = user.seen.filter(id => { const p = petById(id); return p && scope !== 'all' && p.kind !== scope; });
-    save();
+    const keep = user.seen.filter(id => { const p = petById(id); return p && scope !== 'all' && p.kind !== scope; });
+    const reset = user.seen.filter(id => !keep.includes(id));
+    user.seen = keep;
+    if (reset.length) remote(sb.from('swipes').update({ seen: false }).eq('user_id', user.id).in('pet_id', reset));
     if (R.name !== 'deck') toast(t('resetDone'));
     render();
   }
@@ -1825,17 +1988,37 @@ document.addEventListener('click', e => {
   else if (act === 'pet-del') deletePet(el.dataset.id);
   else if (act === 'chat-open') { const pet = petById(el.dataset.id); if (pet) go('chat/' + ensureChat(pet).id); }
   else if (act === 'quick') { const page = el.closest('.chat-page'); if (page) sendMsg(db.chats[page.dataset.chat], el.textContent); }
-  else if (act === 'avatar-del') { me().picture = ''; save(); render(); }
+  else if (act === 'avatar-del') { const user = me(); user.picture = ''; remote(sb.from('profiles').update({ picture: '' }).eq('id', user.id)); render(); }
   else if (act === 'unlike') {
     e.stopPropagation();
     const user = me();
     user.likes = user.likes.filter(id => id !== el.dataset.id);
-    save(); render();
+    remote(sb.from('swipes').update({ liked: false }).eq('user_id', user.id).eq('pet_id', el.dataset.id));
+    render();
   }
-  else if (act === 'logout') { db.session = null; save(); authMode = 'login'; go('auth'); }
+  else if (act === 'logout') { sb.auth.signOut().catch(err => console.error(err)); clearData(); authMode = 'login'; go('auth'); }
 });
 
-render();
+async function start() {
+  renderTop();
+  const splash = text => { $('#view').innerHTML = `<section class="page empty"><div class="empty-ico">${I.paw}</div><h1 class="title">PawMatch</h1><p class="sub">${text}</p></section>`; };
+  if (!sb) return splash(t('offline'));
+  splash(t('loading'));
+  try {
+    const { data } = await sb.auth.getSession();
+    if (data.session) {
+      db.session = data.session.user.id;
+      await loadAll();
+      if (!me()) { await sb.auth.signOut(); clearData(); }
+    }
+  } catch (e) {
+    console.error(e);
+    clearData();
+    return splash(t('offline'));
+  }
+  render();
+}
+start();
   </script>
 </body>
 </html>

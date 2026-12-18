@@ -1,0 +1,127 @@
+-- PawMatch: таблицы и правила доступа для Supabase.
+-- Выполняется один раз в SQL Editor проекта.
+
+create table public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  login text unique not null,
+  name text not null check (char_length(name) between 1 and 40),
+  city text not null default '' check (char_length(city) <= 40),
+  picture text not null default '' check (char_length(picture) < 200000),
+  created_at timestamptz not null default now()
+);
+
+create table public.pets (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references public.profiles on delete cascade,
+  kind text not null check (kind in ('cat', 'dog')),
+  sex text not null check (sex in ('m', 'f')),
+  age int not null default 0 check (age between 0 and 30),
+  name text not null check (char_length(name) between 1 and 40),
+  breed text not null default '' check (char_length(breed) <= 40),
+  city text not null default '' check (char_length(city) <= 40),
+  about text not null default '' check (char_length(about) <= 400),
+  photo text not null check (char_length(photo) < 400000),
+  created_at timestamptz not null default now()
+);
+
+-- pet_id текстовый: тестовые анкеты живут в коде сайта (c1, d1, gd0...), свои анкеты имеют uuid
+create table public.swipes (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  pet_id text not null,
+  liked boolean not null default false,
+  seen boolean not null default true,
+  primary key (user_id, pet_id)
+);
+
+create table public.chats (
+  id text primary key,
+  pet_id text not null,
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  owner_id uuid references public.profiles on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table public.messages (
+  id bigint generated always as identity primary key,
+  chat_id text not null references public.chats on delete cascade,
+  sender text not null,
+  body text not null check (char_length(body) between 1 and 400),
+  created_at timestamptz not null default now()
+);
+create index messages_chat_idx on public.messages (chat_id, id);
+
+create table public.chat_reads (
+  chat_id text not null references public.chats on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  seen_at timestamptz not null default now(),
+  primary key (chat_id, user_id)
+);
+
+-- Профиль создаётся автоматически при регистрации; логин берётся из служебной почты
+create function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, login, name)
+  values (
+    new.id,
+    split_part(new.email, '@', 1),
+    left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'name'), ''), split_part(new.email, '@', 1)), 40)
+  );
+  return new;
+end $$;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+alter table public.profiles enable row level security;
+alter table public.pets enable row level security;
+alter table public.swipes enable row level security;
+alter table public.chats enable row level security;
+alter table public.messages enable row level security;
+alter table public.chat_reads enable row level security;
+
+-- Профили: имена видны всем вошедшим, менять можно только свой
+create policy profiles_read on public.profiles for select to authenticated using (true);
+create policy profiles_update on public.profiles for update to authenticated
+  using (id = auth.uid()) with check (id = auth.uid());
+
+-- Анкеты: видны всем вошедшим, менять и удалять может только владелец
+create policy pets_read on public.pets for select to authenticated using (true);
+create policy pets_insert on public.pets for insert to authenticated with check (owner = auth.uid());
+create policy pets_update on public.pets for update to authenticated
+  using (owner = auth.uid()) with check (owner = auth.uid());
+create policy pets_delete on public.pets for delete to authenticated using (owner = auth.uid());
+
+-- Лайки и просмотры: только свои
+create policy swipes_own on public.swipes for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Чаты: видят двое участников; создаёт тот, кто лайкнул; владелец анкеты подставляется честно
+create policy chats_read on public.chats for select to authenticated
+  using (user_id = auth.uid() or owner_id = auth.uid());
+create policy chats_insert on public.chats for insert to authenticated with check (
+  user_id = auth.uid()
+  and id = pet_id || ':' || auth.uid()::text
+  and owner_id is not distinct from (select p.owner from public.pets p where p.id::text = pet_id)
+);
+create policy chats_delete on public.chats for delete to authenticated
+  using (user_id = auth.uid() or owner_id = auth.uid());
+
+-- Сообщения: читают и пишут только участники чата.
+-- Отправитель 'auto' разрешён только в чатах тестовых анкет (у них нет владельца).
+create policy messages_read on public.messages for select to authenticated using (
+  exists (select 1 from public.chats c where c.id = chat_id and (c.user_id = auth.uid() or c.owner_id = auth.uid()))
+);
+create policy messages_insert on public.messages for insert to authenticated with check (
+  exists (
+    select 1 from public.chats c
+    where c.id = chat_id
+      and (c.user_id = auth.uid() or c.owner_id = auth.uid())
+      and (sender = auth.uid()::text or (sender = 'auto' and c.owner_id is null))
+  )
+);
+
+-- Отметки о прочтении: только свои
+create policy reads_own on public.chat_reads for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());

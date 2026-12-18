@@ -566,7 +566,8 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
 .admin { max-width: 760px; margin: 0 auto; }
 .adm-h2 { margin-top: 30px; }
 .adm-search { margin-bottom: 10px; }
-.adm-toggle { margin-bottom: 14px; }
+.adm-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.adm-toggle.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .adm-user {
   display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; margin-bottom: 10px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
@@ -707,7 +708,8 @@ const LANG_SHORT = { uk: 'UA', en: 'EN' };
 const T = {
   admin: ['Адмін-панель', 'Admin panel'],
   admAll: ['Усі користувачі · {0}', 'All users · {0}'],
-  admHide: ['Згорнути список', 'Hide the list'],
+  admBanList: ['Бан-лист · {0}', 'Ban list · {0}'],
+  admNoBans: ['Заблокованих користувачів немає.', 'No banned users.'],
   admSearch: ['Пошук за логіном, ім’ям або містом', 'Search by username, name or city'],
   admNone: ['Нікого не знайдено.', 'No one found.'],
   admPets: ['Анкети користувачів', 'User pet profiles'],
@@ -2071,7 +2073,7 @@ function viewBanned(view) {
 }
 
 // Что открыто в админ-панели: развёрнут ли список и текст поиска
-const adm = { open: false, q: '' };
+const adm = { open: '', q: '' }; // open: '' (свёрнуто), 'all' или 'banned'
 
 function admUserRow(u, i) {
   return `<div class="adm-user rise" style="--i:${Math.min(i, 12)}">
@@ -2087,24 +2089,33 @@ function admUserRow(u, i) {
   </div>`;
 }
 
-// Список пользователей по алфавиту; при поиске показываются только совпадения
+// Два отдельных списка по алфавиту: все пользователи и бан-лист. Поиск ищет в открытом списке
 function renderAdmUsers() {
   const box = $('#adm-list');
   if (!box) return;
   const all = [...(db.adminUsers || [])].sort((x, y) => x.login.localeCompare(y.login));
+  const banned = all.filter(u => u.banned);
   const q = adm.q.trim().toLowerCase();
-  const toggle = $('#adm-toggle');
-  if (toggle) toggle.textContent = adm.open ? t('admHide') : t('admAll', all.length);
+  document.querySelectorAll('[data-act="adm-toggle"]').forEach(btn => {
+    const isBan = btn.dataset.list === 'banned';
+    btn.textContent = t(isBan ? 'admBanList' : 'admAll', (isBan ? banned : all).length);
+    btn.classList.toggle('on', adm.open === btn.dataset.list);
+  });
   if (!q && !adm.open) { box.innerHTML = ''; return; }
-  const list = q ? all.filter(u => (u.login + ' ' + u.name + ' ' + u.city).toLowerCase().includes(q)) : all;
-  box.innerHTML = list.length ? list.map(admUserRow).join('') : `<p class="note">${t('admNone')}</p>`;
+  const base = adm.open === 'banned' ? banned : all;
+  const list = q ? base.filter(u => (u.login + ' ' + u.name + ' ' + u.city).toLowerCase().includes(q)) : base;
+  const empty = adm.open === 'banned' && !q ? t('admNoBans') : t('admNone');
+  box.innerHTML = list.length ? list.map(admUserRow).join('') : `<p class="note">${empty}</p>`;
 }
 
 function viewAdmin(view) {
   view.innerHTML = `<section class="page admin">
     <div class="page-head"><h1 class="title">${t('admin')}</h1></div>
     <input class="input adm-search" id="adm-search" type="search" autocomplete="off" placeholder="${t('admSearch')}" aria-label="${t('admSearch')}" value="${esc(adm.q)}">
-    <button class="btn ghost wide adm-toggle" id="adm-toggle" data-act="adm-toggle"></button>
+    <div class="adm-tabs">
+      <button class="btn ghost adm-toggle" data-act="adm-toggle" data-list="all"></button>
+      <button class="btn ghost adm-toggle" data-act="adm-toggle" data-list="banned"></button>
+    </div>
     <div id="adm-list"></div>
     <h2 class="h2 adm-h2">${t('admPets')} · ${db.pets.length}</h2>
     ${db.pets.length ? `<div class="grid">${db.pets.map((p, i) => `<article class="pet rise" style="--i:${i}" data-id="${p.id}">
@@ -2215,7 +2226,7 @@ document.addEventListener('click', e => {
   }
   else if (act === 'pet-del') deletePet(el.dataset.id);
   else if (act === 'adm-pet-del') adminDeletePet(el.dataset.id);
-  else if (act === 'adm-toggle') { adm.open = !adm.open; renderAdmUsers(); }
+  else if (act === 'adm-toggle') { adm.open = adm.open === el.dataset.list ? '' : el.dataset.list; renderAdmUsers(); }
   else if (act === 'adm-ban') adminBan(el.dataset.id, true);
   else if (act === 'adm-unban') adminBan(el.dataset.id, false);
   else if (act === 'chat-open') { const pet = petById(el.dataset.id); if (pet) go('chat/' + ensureChat(pet).id); }

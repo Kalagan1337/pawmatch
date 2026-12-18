@@ -125,3 +125,97 @@ create policy messages_insert on public.messages for insert to authenticated wit
 -- Отметки о прочтении: только свои
 create policy reads_own on public.chat_reads for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- PawMatch: админ, блокировки и удаление анкет админом.
+-- Выполняется один раз в SQL Editor после schema.sql.
+
+alter table public.profiles
+  add column is_admin boolean not null default false,
+  add column banned boolean not null default false,
+  add column ban_reason text not null default '' check (char_length(ban_reason) <= 300);
+
+-- Пользователь видит у других только имя, логин, город и аватарку,
+-- а у себя может менять только имя, город и аватарку. Роль и бан из браузера не меняются.
+revoke select, update on public.profiles from authenticated, anon;
+grant select (id, login, name, city, picture, created_at) on public.profiles to authenticated;
+grant update (name, city, picture) on public.profiles to authenticated;
+
+create function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.is_admin from public.profiles p where p.id = auth.uid()), false)
+$$;
+
+create function public.is_banned(uid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.banned from public.profiles p where p.id = uid), false)
+$$;
+
+-- Свой статус: админ ли я, заблокирован ли и за что
+create function public.my_status() returns table (is_admin boolean, banned boolean, ban_reason text)
+language sql stable security definer set search_path = '' as $$
+  select p.is_admin, p.banned, p.ban_reason from public.profiles p where p.id = auth.uid()
+$$;
+
+create function public.admin_list_users()
+returns table (id uuid, login text, name text, city text, banned boolean, ban_reason text, is_admin boolean, created_at timestamptz, pets bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  return query
+    select p.id, p.login, p.name, p.city, p.banned, p.ban_reason, p.is_admin, p.created_at,
+           (select count(*) from public.pets t where t.owner = p.id)
+    from public.profiles p
+    order by p.created_at;
+end $$;
+
+create function public.admin_set_ban(target uuid, ban boolean, reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  if target = auth.uid() then raise exception 'cannot ban yourself'; end if;
+  if exists (select 1 from public.profiles a where a.id = target and a.is_admin) then raise exception 'cannot ban an admin'; end if;
+  update public.profiles p
+  set banned = ban,
+      ban_reason = case when ban then left(coalesce(reason, ''), 300) else '' end
+  where p.id = target;
+end $$;
+
+create function public.admin_delete_pet(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  delete from public.chats c where c.pet_id = target::text;
+  delete from public.pets t where t.id = target;
+end $$;
+
+-- Анкеты заблокированных не видны никому, кроме владельца и админа
+drop policy pets_read on public.pets;
+create policy pets_read on public.pets for select to authenticated
+  using (owner = auth.uid() or public.is_admin() or not public.is_banned(owner));
+
+-- Заблокированный не может добавлять анкеты, лайкать и писать
+create policy pets_not_banned_ins on public.pets as restrictive for insert to authenticated
+  with check (not public.is_banned(auth.uid()));
+create policy pets_not_banned_upd on public.pets as restrictive for update to authenticated
+  using (not public.is_banned(auth.uid()));
+create policy swipes_not_banned on public.swipes as restrictive for insert to authenticated
+  with check (not public.is_banned(auth.uid()));
+create policy chats_not_banned on public.chats as restrictive for insert to authenticated
+  with check (not public.is_banned(auth.uid()));
+create policy messages_not_banned on public.messages as restrictive for insert to authenticated
+  with check (not public.is_banned(auth.uid()));
+
+-- Админом становится аккаунт с логином kalagan1337
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.profiles (id, login, name, is_admin)
+  values (
+    new.id,
+    split_part(new.email, '@', 1),
+    left(coalesce(nullif(trim(new.raw_user_meta_data ->> 'name'), ''), split_part(new.email, '@', 1)), 40),
+    split_part(new.email, '@', 1) = 'kalagan1337'
+  );
+  return new;
+end $$;
+
+update public.profiles set is_admin = true where login = 'kalagan1337';

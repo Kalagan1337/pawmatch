@@ -555,6 +555,39 @@ textarea.input { height: 110px; padding: 14px 16px; resize: vertical; line-heigh
 .eye:hover { background: var(--accent-soft); color: var(--text); }
 .eye svg { width: 20px; height: 20px; }
 
+/* ---------- Блокировка и админ-панель ---------- */
+.ban-ico { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); animation: none; }
+.ban-reason {
+  margin-top: 22px; padding: 16px 18px; text-align: left; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--line);
+}
+.ban-reason small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ban-reason p { margin-top: 6px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin { max-width: 760px; margin: 0 auto; }
+.adm-h2 { margin-top: 30px; }
+.adm-user {
+  display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; margin-bottom: 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+  transition: background .35s, border-color .35s;
+}
+.adm-user .avatar { width: 48px; height: 48px; font-size: 20px; }
+.adm-body { flex: 1; min-width: 0; }
+.adm-body b { display: block; font-size: 15.5px; font-weight: 800; }
+.adm-body small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+.adm-body .adm-reason { color: var(--red); }
+.tag { display: inline-block; font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--text); vertical-align: 2px; }
+.tag.red { background: var(--red); color: #fff; }
+.modal textarea.input { margin-top: 14px; height: 96px; }
+.modal .error { margin: 6px 0 0; }
+.card .adm-del {
+  position: absolute; top: 14px; right: 14px; z-index: 4; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: rgba(20, 12, 8, .5);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: background .2s, transform .2s var(--ease);
+}
+.card .adm-del svg { width: 18px; height: 18px; }
+.card .adm-del:hover { background: var(--red); transform: scale(1.08); }
+@media (max-width: 520px) { .adm-user { flex-wrap: wrap; } .adm-user .btn { width: 100%; } }
+
 /* ---------- Фильтры поиска ---------- */
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 520px; margin: 26px auto 0; text-align: left; }
 .filters .field { margin: 0; }
@@ -670,6 +703,26 @@ const LANG_SHORT = { uk: 'UA', en: 'EN' };
 
 /* ---------- Тексты интерфейса: [украинский, английский] ---------- */
 const T = {
+  admin: ['Адмін-панель', 'Admin panel'],
+  admUsers: ['Користувачі', 'Users'],
+  admPets: ['Анкети користувачів', 'User pet profiles'],
+  admNoPets: ['Користувачі ще не додали анкет.', 'Users have not added any profiles yet.'],
+  adminTag: ['адмін', 'admin'],
+  petsCount: ['анкет: {0}', 'profiles: {0}'],
+  ban: ['Заблокувати', 'Ban'],
+  unban: ['Розблокувати', 'Unban'],
+  banT: ['Заблокувати користувача {0}?', 'Ban the user {0}?'],
+  banS: ['Користувач побачить причину на екрані блокування. Його анкети зникнуть із пошуку.', 'The user will see the reason on the ban screen. Their pet profiles will disappear from search.'],
+  banPh: ['Причина блокування', 'Reason for the ban'],
+  eReason: ['Вкажіть причину.', 'Enter a reason.'],
+  bannedTag: ['заблоковано', 'banned'],
+  bannedT: ['Акаунт заблоковано', 'Your account is banned'],
+  bannedS: ['Ви не можете гортати анкети, додавати улюбленців і писати в чатах.', 'You cannot browse profiles, add pets or write in chats.'],
+  reasonL: ['Причина', 'Reason'],
+  banDone: ['Користувача заблоковано.', 'User banned.'],
+  unbanDone: ['Користувача розблоковано.', 'User unbanned.'],
+  admDel: ['Видалити анкету', 'Delete profile'],
+  petDeleted: ['Анкету видалено.', 'Profile deleted.'],
   netErr: ['Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз.', 'Could not save. Check your connection and try again.'],
   netErrAuth: ['Не вдалося з’єднатися із сервером. Спробуйте ще раз.', 'Could not reach the server. Try again.'],
   loading: ['Завантаження…', 'Loading…'],
@@ -947,6 +1000,9 @@ const I = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.500c0 4.300-2.900 7.800-7 9.500-4.100-1.700-7-5.200-7-9.500V6z"/><path d="M9 12l2.200 2.200L15.500 10"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4.500h4V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   photo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.500" r="1.800"/><path d="M4 17l5-4.500 3.500 3 3-2.500L20 17"/></svg>',
 };
@@ -1077,7 +1133,7 @@ function modal({ title, html, ok, danger = false }) {
 }
 
 /* ---------- Навигация (без перезагрузки страницы) ---------- */
-const ROUTES = ['auth', 'home', 'search', 'deck', 'pets', 'pet', 'profile', 'settings', 'chats', 'chat'];
+const ROUTES = ['auth', 'home', 'search', 'deck', 'pets', 'pet', 'profile', 'settings', 'chats', 'chat', 'admin'];
 let R = { name: 'home', arg: null };
 function parseRoute(str) {
   const [name, arg] = String(str || '').replace('#', '').split('/');
@@ -1104,7 +1160,7 @@ function renderTop() {
   const unread = user ? unreadCount() : 0;
   $('#top').innerHTML = `
     <button class="logo" data-act="go" data-to="home" aria-label="PawMatch">${I.paw}<span>PawMatch</span></button>
-    ${user ? `<nav class="nav" aria-label="PawMatch">
+    ${user && !user.banned ? `<nav class="nav" aria-label="PawMatch">
       <a href="#pets" data-act="go" data-to="pets" class="${on('pets', 'pet')}">${I.cards}<span>${t('navPets')}</span></a>
       <a href="#chats" data-act="go" data-to="chats" class="${on('chats', 'chat')}">${I.chat}<span>${t('navChats')}</span>${unread ? `<i class="badge">${unread}</i>` : ''}</a>
       <a href="#search" data-act="go" data-to="search" class="nav-main ${on('search', 'deck')}" aria-label="${t('navSearch')}">${I.heart}<span>${t('navSearch')}</span></a>
@@ -1112,7 +1168,7 @@ function renderTop() {
       <a href="#settings" data-act="go" data-to="settings" class="nav-gear ${on('settings')}" aria-label="${t('settings')}">${I.gear}<span>${t('settings')}</span></a>
     </nav>` : ''}
     <div class="top-right">
-      ${user ? '' : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
+      ${user ? (user.isAdmin && !user.banned ? `<button class="icon-btn ${r === 'admin' ? 'active' : ''}" data-act="go" data-to="admin" aria-label="${t('admin')}">${I.shield}</button>` : '') : `<div class="lang-mini">${LANGS.map(l => `<button class="${db.lang === l ? 'on' : ''}" data-act="set" data-k="lang" data-v="${l}" aria-label="${LANG_NAME[l]}">${LANG_SHORT[l]}</button>`).join('')}</div>`}
       <button class="icon-btn theme-btn" data-act="theme" aria-label="${t('themeBtn')}">${dark ? I.sun : I.moon}</button>
     </div>`;
 }
@@ -1120,9 +1176,11 @@ function renderTop() {
 function render() {
   if (!me()) R = { name: 'auth', arg: null };
   else if (R.name === 'auth') R = { name: 'home', arg: null };
+  if (me() && R.name === 'admin' && !me().isAdmin) R = { name: 'home', arg: null };
   renderTop();
   window.scrollTo(0, 0);
-  const views = { auth: viewAuth, home: viewHome, search: viewSearch, deck: viewDeck, pets: viewPets, pet: viewPetForm, profile: viewProfile, settings: viewSettings, chats: viewChats, chat: viewChat };
+  if (me() && me().banned) return viewBanned($('#view'));
+  const views = { auth: viewAuth, home: viewHome, search: viewSearch, deck: viewDeck, pets: viewPets, pet: viewPetForm, profile: viewProfile, settings: viewSettings, chats: viewChats, chat: viewChat, admin: viewAdmin };
   views[R.name]($('#view'), R.arg);
 }
 
@@ -1145,6 +1203,17 @@ async function loadPeople() {
   if (self) {
     self.picture = (mine.data && mine.data.picture) || '';
     if (old) { self.likes = old.likes; self.seen = old.seen; }
+    const st = await sb.rpc('my_status');
+    if (st.error) throw st.error;
+    const row = (st.data && st.data[0]) || {};
+    self.isAdmin = !!row.is_admin;
+    self.banned = !!row.banned;
+    self.banReason = row.ban_reason || '';
+    if (self.isAdmin) {
+      const list = await sb.rpc('admin_list_users');
+      if (list.error) throw list.error;
+      db.adminUsers = list.data;
+    }
   }
   db.users = users;
   db.pets = pets.data.map(petRow);
@@ -1206,7 +1275,9 @@ async function poll() {
     await loadChats();
     if (db.session !== uid) return;
     if (pollN++ % 8 === 7 || Object.values(db.chats).some(c => !db.users[c.userId] || (c.ownerId && !db.users[c.ownerId]))) await loadPeople();
-    if (db.session !== uid || sig() === before) return;
+    if (db.session !== uid) return;
+    if (me() && me().banned) { if (!$('.ban')) render(); return; }
+    if (sig() === before) return;
     if (unreadCount() > unreadBefore) sfx.recv();
     if (R.name === 'chat' && db.chats[R.arg]) refreshChatView(db.chats[R.arg]);
     else if (R.name === 'chats') render();
@@ -1377,6 +1448,7 @@ function cardEl(pet, pos) {
   el.innerHTML = `
     <img class="photo" src="${esc(pet.photo)}" alt="${esc(L(pet.name))}, ${esc(L(pet.breed))}" draggable="false">
     ${pet.test ? `<span class="test-tag">${t('test')}</span>` : ''}
+    ${me().isAdmin && pet.owner ? `<button class="adm-del" data-act="adm-pet-del" data-id="${pet.id}" aria-label="${t('admDel')}">${I.trash}</button>` : ''}
     <div class="stamp like">${I.heart}</div>
     <div class="stamp nope">${I.cross}</div>
     <div class="card-info">
@@ -1472,7 +1544,7 @@ function bindDrag(stack) {
   let card = null, sx = 0, sy = 0, dx = 0, dy = 0, moved = false;
   stack.addEventListener('pointerdown', e => {
     const c = e.target.closest('.card[data-pos="0"]');
-    if (!c || busy) return;
+    if (!c || busy || e.target.closest('.adm-del')) return;
     card = c; sx = e.clientX; sy = e.clientY; dx = dy = 0; moved = false;
     try { card.setPointerCapture(e.pointerId); } catch (err) { /* не страшно */ }
     card.classList.remove('enter');
@@ -1980,6 +2052,102 @@ function autoReply(c) {
   }, 1500);
 }
 
+/* ---------- Блокировка и админ-панель ---------- */
+// Экран, который видит заблокированный пользователь вместо сайта
+function viewBanned(view) {
+  const user = me();
+  view.innerHTML = `<section class="page empty ban">
+    <div class="empty-ico ban-ico">${I.lock}</div>
+    <h1 class="title">${t('bannedT')}</h1>
+    <p class="sub">${t('bannedS')}</p>
+    ${user.banReason ? `<div class="ban-reason"><small>${t('reasonL')}</small><p>${esc(user.banReason)}</p></div>` : ''}
+    <div class="btns"><button class="btn ghost" data-act="logout">${t('logout')}</button></div>
+  </section>`;
+}
+
+function viewAdmin(view) {
+  const users = db.adminUsers || [];
+  view.innerHTML = `<section class="page admin">
+    <div class="page-head"><h1 class="title">${t('admin')}</h1></div>
+    <h2 class="h2">${t('admUsers')} · ${users.length}</h2>
+    ${users.map((u, i) => `<div class="adm-user rise" style="--i:${i}">
+      <div class="avatar">${esc((u.name[0] || '?').toUpperCase())}</div>
+      <div class="adm-body">
+        <b>${esc(u.name)}${u.is_admin ? ` <i class="tag">${t('adminTag')}</i>` : ''}${u.banned ? ` <i class="tag red">${t('bannedTag')}</i>` : ''}</b>
+        <small>${t('loginIs', esc(u.login))}${u.city ? ' · ' + esc(u.city) : ''} · ${t('petsCount', u.pets)}</small>
+        ${u.banned && u.ban_reason ? `<small class="adm-reason">${t('reasonL')}: ${esc(u.ban_reason)}</small>` : ''}
+      </div>
+      ${u.id === me().id || u.is_admin ? '' : u.banned
+        ? `<button class="btn ghost small" data-act="adm-unban" data-id="${u.id}">${t('unban')}</button>`
+        : `<button class="btn danger small" data-act="adm-ban" data-id="${u.id}">${t('ban')}</button>`}
+    </div>`).join('')}
+    <h2 class="h2 adm-h2">${t('admPets')} · ${db.pets.length}</h2>
+    ${db.pets.length ? `<div class="grid">${db.pets.map((p, i) => `<article class="pet rise" style="--i:${i}" data-id="${p.id}">
+        <div class="pet-photo"><img src="${esc(p.photo)}" alt="${esc(p.name)}"></div>
+        <div class="pet-body">
+          <b>${esc(p.name)}, ${ageText(p.age)}</b>
+          <small>${esc(p.breed)} · ${kindText(p)}</small>
+          <small>${t('ownerOf', esc(userName(p.owner)))}</small>
+          <div class="pet-acts"><button class="del" data-act="adm-pet-del" data-id="${p.id}">${t('del')}</button></div>
+        </div>
+      </article>`).join('')}</div>` : `<p class="note">${t('admNoPets')}</p>`}
+  </section>`;
+}
+
+// Окно с полем для причины блокировки; возвращает текст причины или null
+function askReason(name) {
+  return new Promise(resolve => {
+    const back = document.createElement('div');
+    back.className = 'modal-back';
+    back.innerHTML = `<form class="modal" role="dialog" aria-modal="true" novalidate>
+      <h3>${t('banT', esc(name))}</h3><p>${t('banS')}</p>
+      <textarea class="input" maxlength="300" placeholder="${t('banPh')}" aria-label="${t('banPh')}"></textarea>
+      <p class="error"></p>
+      <div class="btns">
+        <button type="button" class="btn ghost" data-r="0">${t('cancel')}</button>
+        <button type="submit" class="btn danger">${t('ban')}</button>
+      </div></form>`;
+    const close = value => { back.remove(); resolve(value); };
+    back.addEventListener('click', e => { if (e.target === back || e.target.closest('[data-r]')) close(null); });
+    back.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const value = back.querySelector('textarea').value.trim();
+      if (!value) { back.querySelector('.error').textContent = t('eReason'); sfx.err(); return; }
+      close(value);
+    });
+    document.body.append(back);
+    back.querySelector('textarea').focus();
+  });
+}
+
+async function adminBan(id, ban) {
+  const user = (db.adminUsers || []).find(u => u.id === id);
+  if (!user) return;
+  let reason = '';
+  if (ban) {
+    reason = await askReason(user.name);
+    if (!reason) return;
+  }
+  if (!await remote(sb.rpc('admin_set_ban', { target: id, ban, reason }))) return;
+  try { await loadPeople(); } catch (e) { console.error(e); }
+  sfx.ok();
+  toast(t(ban ? 'banDone' : 'unbanDone'));
+  render();
+}
+
+async function adminDeletePet(id) {
+  const pet = db.pets.find(p => p.id === id);
+  if (!pet) return;
+  const ok = await modal({ title: t('delT', esc(pet.name)), html: t('delS'), ok: t('del'), danger: true });
+  if (!ok) return;
+  if (!await remote(sb.rpc('admin_delete_pet', { target: id }))) return;
+  db.pets = db.pets.filter(p => p.id !== id);
+  Object.keys(db.chats).forEach(k => { if (db.chats[k].petId === id) delete db.chats[k]; });
+  (db.adminUsers || []).forEach(u => { if (u.id === pet.owner && u.pets > 0) u.pets -= 1; });
+  toast(t('petDeleted'));
+  render();
+}
+
 /* ---------- Клики ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -2019,6 +2187,9 @@ document.addEventListener('click', e => {
     el.parentElement.style.setProperty('--pos', buttons.indexOf(el));
   }
   else if (act === 'pet-del') deletePet(el.dataset.id);
+  else if (act === 'adm-pet-del') adminDeletePet(el.dataset.id);
+  else if (act === 'adm-ban') adminBan(el.dataset.id, true);
+  else if (act === 'adm-unban') adminBan(el.dataset.id, false);
   else if (act === 'chat-open') { const pet = petById(el.dataset.id); if (pet) go('chat/' + ensureChat(pet).id); }
   else if (act === 'quick') { const page = el.closest('.chat-page'); if (page) sendMsg(db.chats[page.dataset.chat], el.textContent); }
   else if (act === 'avatar-del') { const user = me(); user.picture = ''; remote(sb.from('profiles').update({ picture: '' }).eq('id', user.id)); render(); }

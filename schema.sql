@@ -219,3 +219,27 @@ begin
 end $$;
 
 update public.profiles set is_admin = true where login = 'kalagan1337';
+
+-- VIP: флажок в профиле, виден всем; менять может только админ
+alter table public.profiles add column vip boolean not null default false;
+grant select (vip) on public.profiles to authenticated;
+
+drop function public.admin_list_users();
+create function public.admin_list_users()
+returns table (id uuid, login text, name text, city text, banned boolean, ban_reason text, is_admin boolean, vip boolean, created_at timestamptz, pets bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  return query
+    select p.id, p.login, p.name, p.city, p.banned, p.ban_reason, p.is_admin, p.vip, p.created_at,
+           (select count(*) from public.pets t where t.owner = p.id)
+    from public.profiles p
+    order by p.created_at;
+end $$;
+
+create function public.admin_set_vip(target uuid, value boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() then raise exception 'forbidden'; end if;
+  update public.profiles p set vip = value where p.id = target;
+end $$;
